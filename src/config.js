@@ -218,18 +218,27 @@ export const ROLES = [
   { name: '⚡ POKÉMON', kind: 'group', group: 'other' },
 ];
 
+// The rules are the owner's own words, exactly as he wrote them in #read-this-first.
+// The old heading line "READ THIS FIRST" is not repeated in the body, because it is the embed title.
 export const RULES = {
-  title: 'Welcome to Room 0',
-  intro: 'Room 0 is a small, chill hangout for friends. Here is how we keep it friendly:',
-  rules: [
-    'Be kind. No harassment, hate, or personal attacks.',
-    'Keep it safe for work. No NSFW content.',
-    'No spam, self-promo, or unsolicited DMs. Share your work in #showcase.',
-    'Use the right channel. Keep spoilers and loud topics out of #room-0 and #say-something.',
-    'No doxxing. Do not share other people’s private info or photos.',
-    'Listen to the mods. If something feels off, ping an admin.',
-  ],
-  closing: 'By staying in Room 0, you agree to these rules. Have fun!',
+  title: 'Read this first',
+  body: [
+    'Room 0 is simple.',
+    '',
+    'Be yourself.',
+    'Respect the people here.',
+    "Don't ruin the vibe.",
+    '',
+    'No harassment.',
+    'No spam.',
+    'No unwanted advertising.',
+    "No doxxing or sharing people's private information.",
+    'No illegal content.',
+    '',
+    'Have fun. Meet people. Stay weird.',
+    '',
+    "Everything else? You'll figure it out.",
+  ].join('\n'),
 };
 
 export const ROLE_MENU = {
@@ -238,7 +247,12 @@ export const ROLE_MENU = {
   colorHint: 'Pick one name color. Click another color button to switch.',
   gameTitle: 'Pick your game roles',
   gameHint:
-    'Choose the games you play in the menus below. Your picks are saved as roles, so people can see what you play.\nPick as many as you like in each group, or clear a group to remove its roles.\nPing roles and name colors are in the buttons in #read-this-first.',
+    'Choose the games you play in the menus below. Pick as many as you like in a menu; your picks save as roles at once.\nTo remove a role, open the menu and deselect it.\nWant your roles already selected? Press the button under the menus for a private copy.\nPing roles and name colors are in #read-this-first.',
+  pickerTitle: 'Pick your roles',
+  myPicksTitle: 'Your picks (private)',
+  myPicksButton: 'Load my current picks',
+  myPicksHint:
+    'Your current roles are already selected. Add or remove roles; changes save at once.\nThis copy is private. Other members see the shared menus in the channel.',
 };
 
 // Starter messages for `npm run post`. channel = channel name (or plan alias) to post in.
@@ -315,12 +329,34 @@ export const RENAMES = [
   ['🔊 CREATE-A-ROOM', '✿・create-a-room', 'voice'],
 ];
 
-// ---------- Room 0 look: used by the owner embeds, welcome and goodbye ----------
+// ---------- Room 0 look: used by the owner embeds, rules, welcome and goodbye ----------
 
 export const ROOM0_THEME = {
   color: 0xe85d75,
-  divider: '✦ ┈┈┈┈┈┈┈┈┈┈┈┈┈┈ ✦',
+  // One clean divider line. No decorative stars at the ends.
+  divider: '────────────────────────',
   footer: 'Room 0',
+};
+
+// Channel order for `npm run order`. Names only: nothing is renamed, deleted or created.
+// Categories are placed top to bottom in this order. Channels listed inside a category
+// are placed in this order inside that category; other channels keep their order.
+export const CHANNEL_ORDER = {
+  categories: [
+    '🚪 ROOM 0',
+    '📌 THE NOTICEBOARD',
+    '👥 PEOPLE',
+    '🕳️ THE HALLWAY',
+    '📼 THE ARCHIVE',
+    '🎮 PLAYROOM',
+    '🔊 THE LATE SHIFT',
+    '🛠️ THE WORKBENCH',
+    '🔒 THE BACKROOM',
+  ],
+  channels: {
+    '🚪 ROOM 0': ['read-this-first', 'you-found-it', '✿・room-0', '✿・whatever', '✿・random', '✿・say-something'],
+    '📌 THE NOTICEBOARD': ['announcements', '✿・suggestions', '✿・showcase', '✿・pick-your-roles', 'rules'],
+  },
 };
 
 // Owner plain messages to replace with a bot embed (same channel, same words).
