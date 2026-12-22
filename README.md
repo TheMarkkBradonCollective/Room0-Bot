@@ -14,7 +14,7 @@ Privileged intents (both in the Developer Portal, **Bot → Privileged Gateway I
 
 - **Audit** (`npm run audit`): read-only report of categories, channels, roles, key settings and what is missing.
 - **Decorate** (`npm run decorate`): renames channels in the Friendr style (`✿・name` for text, `🔊・NAME` for voice rooms that already have the speaker emoji). Safe to run again. Never touches `#read-this-first` or `announcements`.
-- **Setup** (`npm run setup`): reuses what exists and adds only what is missing. Never deletes or renames channels or roles. Moves matching channels into the right category if needed.
+- **Setup** (`npm run setup`): reuses what exists and adds only what is missing. Never deletes or renames channels or roles. Moves matching channels into the right category if needed. Updates the game role menus in place.
 - **Post** (`npm run post -- <key>`): starter messages. Skips messages that are already there.
 - **Community** (`npm run community`): sets the Community rules channel to `#read-this-first`, the updates channel to `#announcements`, moves `#rules` and `#moderator-only` into `📌 THE NOTICEBOARD` and `🔒 THE BACKROOM`, and turns the welcome screen on. Never deletes.
 - **Replace owner messages** (`npm run replace-owner`): posts a bot embed with the owner's own words in the same channel, checks the embed, then deletes his old plain message. Needs the Message Content Intent. Never touches other members.
@@ -38,12 +38,18 @@ Privileged intents (both in the Developer Portal, **Bot → Privileged Gateway I
 
 - **Ping roles** (buttons in `#read-this-first`): 🎮 GAME NIGHTS, 🎵 MUSIC, 🌙 LATE NIGHT
 - **Color roles** (buttons in `#read-this-first`, one at a time): 🌹 ROSE, ☁️ SKY, 🌿 MINT, ☀️ SUNNY
-- **Game roles** (five select menus in `#✿・pick-your-roles`, pick as many as you like per group):
-  - Shooter: 🔫 VALORANT, 🪂 FORTNITE, 🎖️ CALL OF DUTY, 🏹 APEX LEGENDS, 💣 CS2, 🔥 OVERWATCH 2, 🦸 MARVEL RIVALS
-  - Sandbox: ⛏️ MINECRAFT, 🧱 ROBLOX, 🚗 GTA V / FIVEM
-  - Racing: ⚽ ROCKET LEAGUE
-  - Horror: 🔪 DEAD BY DAYLIGHT
-  - Other: ⚔️ LEAGUE OF LEGENDS, 🧗 PEAK, 👽 AMONG US, 🎬 CREATOR / STREAMER
+- **Game roles** (select menus in `#✿・pick-your-roles`, pick as many as you like per group; 58 roles in 9 groups, shown as 2 messages because Discord allows 5 menus per message):
+  - Shooter (18): 🔫 VALORANT, 🪂 FORTNITE, 🎖️ CALL OF DUTY, 📱 CALL OF DUTY: MOBILE, 🏹 APEX LEGENDS, 💣 CS2, 🔥 OVERWATCH 2, 🦸 MARVEL RIVALS, 🚨 READY OR NOT, 🎯 RAINBOW SIX SIEGE, 🪖 BATTLEFIELD, 💍 HALO, 💀 HELLDIVERS 2, 🎒 ESCAPE FROM TARKOV, 🚁 DESTINY 2, 🛩️ WAR THUNDER, 🛞 WORLD OF TANKS, ⚓ WORLD OF WARSHIPS
+  - Racing and driving (8): ⚽ ROCKET LEAGUE, 🏎️ ASSETTO CORSA, 💥 BEAMNG.DRIVE, 🚛 EURO TRUCK SIMULATOR, 🏁 FORZA, 🏆 GRAN TURISMO, ⌚ IRACING, 🍄 MARIO KART
+  - Sandbox and building (5): ⛏️ MINECRAFT, 🧱 ROBLOX, 💎 TERRARIA, 🌱 STARDEW VALLEY, 🔧 GARRY'S MOD
+  - Survival and horror (7): 🔪 DEAD BY DAYLIGHT, 🦖 PALWORLD, 🪓 RUST, 🏴‍☠️ SEA OF THIEVES, 👻 PHASMOPHOBIA, 🤖 R.E.P.O., 💼 LETHAL COMPANY
+  - Strategy and sims (4): 🏙️ CITIES: SKYLINES, 🌆 CITIES: SKYLINES II, 🏭 SATISFACTORY, 🚜 FARMING SIMULATOR
+  - GTA and FiveM (3): 🚗 GTA V / FIVEM, 🚓 FIVEM ROLEPLAY, 🛠️ FIVEM SERVER / DEV
+  - MOBA and MMO (5): ⚔️ LEAGUE OF LEGENDS, 🗡️ DOTA 2, 🐉 WORLD OF WARCRAFT, 🔮 FINAL FANTASY XIV, 🗿 PATH OF EXILE 2
+  - Party and fighting (6): 👽 AMONG US, 🧗 PEAK, 👊 SUPER SMASH BROS, 🥋 TEKKEN, 🥊 STREET FIGHTER, 🃏 BALATRO
+  - Other (2): 🎬 CREATOR / STREAMER, ⚡ POKÉMON
+
+  `npm run setup` creates missing roles and updates the menu in place. A group with more than 25 roles is split into more select menus (Discord's limit is 25 options per menu and 5 menus per message).
 
 ### Welcome and goodbye messages
 
@@ -129,7 +135,7 @@ npm run start      # keep online for role buttons, menus, temp rooms, welcome/go
 | --- | --- |
 | `npm run audit` | Lists categories, channels, roles, key settings, and what is missing. Changes nothing. |
 | `npm run decorate` | Applies the Friendr-style prefix and separator. Skips names already done. Never renames `#read-this-first` or `announcements`. |
-| `npm run setup` | Creates missing categories, channels and roles. Posts the rules buttons and the game role menu. |
+| `npm run setup` | Creates missing categories, channels and roles. Posts the rules buttons and creates or updates the game role menus in place. |
 | `npm run post -- <key> [--force]` | Keys: `rules`, `roles`, `intro`, `showcase`, `suggestions`, `media`, `off-topic`, `dev-log`, `help`, `all`. |
 | `npm run community` | Sets rules channel `#read-this-first`, updates channel `#announcements`, moves `#rules` and `#moderator-only` to their categories, turns the welcome screen on. |
 | `npm run replace-owner` | Replaces the owner's plain info messages with bot embeds, then deletes the old ones. Only the owner's messages. Needs Message Content Intent. |
