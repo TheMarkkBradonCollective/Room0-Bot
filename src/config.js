@@ -1,5 +1,6 @@
 // Room 0 bot configuration, matched to the live Room 0 server style.
-// Text channels: lowercase and hyphenated. Categories: emoji + CAPS name. Voice: speaker emoji + CAPS name.
+// Text channels: lowercase + Friendr decoration "✿・name". Categories: emoji + CAPS name.
+// Voice channels: "🔊・NAME" (owner style) except the join-to-create hub "✿・create-a-room".
 
 export const GUILD_ID = '1549936820513538130';
 
@@ -25,6 +26,7 @@ export const inviteUrl = (clientId = 'YOUR_CLIENT_ID') =>
 export const CATEGORIES = [
   { key: 'room0', name: '🚪 ROOM 0' },
   { key: 'noticeboard', name: '📌 THE NOTICEBOARD' },
+  { key: 'workbench', name: '🛠️ THE WORKBENCH' },
   { key: 'voice', name: '🔊 THE LATE SHIFT' },
 ];
 
@@ -32,6 +34,7 @@ export const CATEGORIES = [
 // aliases: names setup accepts when it looks for an existing channel to reuse or move
 // instead of creating a duplicate. Existing channels are never renamed or deleted.
 // readOnly: new channel denies Send Messages for @everyone (like #read-this-first).
+// joinToCreate: the voice hub that makes temporary rooms (handled by src/index.js).
 //
 // Room 0 already covers some hangout needs with its own themed channels, so these are
 // NOT created again: introductions (#introductions, #who-are-you, #new-faces, #roll-call),
@@ -44,10 +47,12 @@ export const CHANNELS = [
     type: 'text',
     category: 'room0',
     // Reuses the existing read-only #read-this-first as the start-here channel.
+    // Never renamed: it holds the rules and the ping/color role buttons.
     aliases: ['read-this-first', 'rules', 'welcome', 'read-me'],
     topic: 'Read the rules and pick your roles.',
   },
   {
+    // Never renamed (kept exactly as "announcements").
     name: 'announcements',
     type: 'text',
     category: 'noticeboard',
@@ -56,51 +61,82 @@ export const CHANNELS = [
     readOnly: true,
   },
   {
-    name: 'suggestions',
+    name: '✿・pick-your-roles',
     type: 'text',
     category: 'noticeboard',
-    aliases: ['suggestion', 'ideas', 'feedback'],
+    aliases: ['pick-your-roles', 'roles', 'role-menu', 'pick-roles'],
+    topic: 'Pick your game roles with the menus below.',
+  },
+  {
+    name: '✿・suggestions',
+    type: 'text',
+    category: 'noticeboard',
+    aliases: ['suggestions', 'suggestion', 'ideas', 'feedback'],
     topic: 'Ideas for the server. We read them all.',
   },
   {
-    name: 'showcase',
+    name: '✿・showcase',
     type: 'text',
     category: 'noticeboard',
-    aliases: ['show-and-tell', 'show-your-work'],
+    aliases: ['showcase', 'show-and-tell', 'show-your-work'],
     topic: 'Show your projects, art, setups and wins.',
   },
   {
-    name: '🔊 HANGOUT LOUNGE',
+    name: '✿・dev-log',
+    type: 'text',
+    category: 'workbench',
+    aliases: ['dev-log', 'devlog', 'projects', 'work-in-progress', 'wip'],
+    topic: 'Share what you are building, one update at a time.',
+  },
+  {
+    name: '✿・help',
+    type: 'text',
+    category: 'workbench',
+    aliases: ['help', 'questions', 'ask-here', 'support'],
+    topic: 'Stuck on code, art, or a game? Ask here.',
+  },
+  {
+    name: '🔊・HANGOUT LOUNGE',
     type: 'voice',
     category: 'voice',
     aliases: ['hangout lounge', 'hangout-lounge', 'hangout', 'lounge'],
     topic: null,
   },
   {
-    name: '🔊 GAMING',
+    name: '🔊・GAMING',
     type: 'voice',
     category: 'voice',
     aliases: ['gaming', 'game-night', 'games'],
     topic: null,
   },
   {
-    name: '🔊 MUSIC LISTENING',
+    name: '🔊・MUSIC LISTENING',
     type: 'voice',
     category: 'voice',
     aliases: ['music listening', 'music-listening', 'listening', 'music'],
     topic: null,
   },
   {
-    name: '🔊 CREATE-A-ROOM',
+    name: '✿・create-a-room',
     type: 'voice',
     category: 'voice',
-    aliases: ['create-a-room', 'closet', 'create-room', 'temp-room'],
+    aliases: ['create-a-room', 'closet', 'create-room', 'temp-room', 'join-to-create'],
     topic: null,
+    joinToCreate: true,
   },
 ];
 
 // Self-assign roles, named in the server style (emoji + CAPS).
-// kind: 'ping' = get pinged for events, 'color' = pick one name color.
+// kind: 'ping' = get pinged for events, 'color' = pick one name color,
+//       'group' = picked from the select menus in #pick-your-roles (group = group key).
+export const ROLE_GROUPS = [
+  { key: 'shooter', label: 'Shooter' },
+  { key: 'sandbox', label: 'Sandbox' },
+  { key: 'racing', label: 'Racing' },
+  { key: 'horror', label: 'Horror' },
+  { key: 'other', label: 'Other' },
+];
+
 export const ROLES = [
   { name: '🎮 GAME NIGHTS', kind: 'ping', description: 'Get pinged for game nights.' },
   { name: '🎵 MUSIC', kind: 'ping', description: 'Get pinged for music listening and music drops.' },
@@ -109,6 +145,27 @@ export const ROLES = [
   { name: '☁️ SKY', kind: 'color', color: '#6BB8E8', description: 'Sky name color.' },
   { name: '🌿 MINT', kind: 'color', color: '#6FD6A8', description: 'Mint name color.' },
   { name: '☀️ SUNNY', kind: 'color', color: '#F2C14E', description: 'Sunny name color.' },
+  // Shooter
+  { name: '🔫 VALORANT', kind: 'group', group: 'shooter' },
+  { name: '🪂 FORTNITE', kind: 'group', group: 'shooter' },
+  { name: '🎖️ CALL OF DUTY', kind: 'group', group: 'shooter' },
+  { name: '🏹 APEX LEGENDS', kind: 'group', group: 'shooter' },
+  { name: '💣 CS2', kind: 'group', group: 'shooter' },
+  { name: '🔥 OVERWATCH 2', kind: 'group', group: 'shooter' },
+  { name: '🦸 MARVEL RIVALS', kind: 'group', group: 'shooter' },
+  // Sandbox
+  { name: '⛏️ MINECRAFT', kind: 'group', group: 'sandbox' },
+  { name: '🧱 ROBLOX', kind: 'group', group: 'sandbox' },
+  { name: '🚗 GTA V / FIVEM', kind: 'group', group: 'sandbox' },
+  // Racing
+  { name: '⚽ ROCKET LEAGUE', kind: 'group', group: 'racing' },
+  // Horror
+  { name: '🔪 DEAD BY DAYLIGHT', kind: 'group', group: 'horror' },
+  // Other
+  { name: '⚔️ LEAGUE OF LEGENDS', kind: 'group', group: 'other' },
+  { name: '🧗 PEAK', kind: 'group', group: 'other' },
+  { name: '👽 AMONG US', kind: 'group', group: 'other' },
+  { name: '🎬 CREATOR / STREAMER', kind: 'group', group: 'other' },
 ];
 
 export const RULES = {
@@ -129,6 +186,9 @@ export const ROLE_MENU = {
   title: 'Pick your roles',
   hint: 'Click a button to add or remove a role. You can change it at any time.',
   colorHint: 'Pick one name color. Click another color button to switch.',
+  gameTitle: 'Pick your game roles',
+  gameHint:
+    'Choose the games you play in the menus below. Your picks are saved as roles, so people can ping you and see what you play.\nPick as many as you like in each group, or clear a group to remove its roles.\nPing roles and name colors are in the buttons in #read-this-first.',
 };
 
 // Starter messages for `npm run post`. channel = channel name (or plan alias) to post in.
@@ -158,4 +218,49 @@ export const POSTS = {
     title: 'Random and late night',
     body: 'Post random thoughts and late-night talk here.\n\nBe kind. Keep it chill.',
   },
+  'dev-log': {
+    channel: 'dev-log',
+    title: 'Dev log',
+    body: 'What are you building this week?\n\nShare a small update: what you made, what broke, and what is next. One post per project is fine, or start a new one each week.',
+  },
+  help: {
+    channel: 'help',
+    title: 'Help and questions',
+    body: 'Stuck on code, art, or a game?\n\nPost your question here. Say what you want to do, what you tried, and what happened. Paste the error text. Someone will help when they can.',
+  },
 };
+
+// Friendr-style decoration: [current name, new name, type]. Used by `npm run decorate`.
+// Owner channels that already have an emoji keep it and only get the "・" separator.
+// #read-this-first and #announcements are never renamed.
+export const RENAMES = [
+  // Main hangout text channels (owner channels, no emoji today -> add "✿・")
+  ['room-0', '✿・room-0', 'text'],
+  ['say-something', '✿・say-something', 'text'],
+  ['whatever', '✿・whatever', 'text'],
+  ['random', '✿・random', 'text'],
+  ['introductions', '✿・introductions', 'text'],
+  ['gaming', '✿・gaming', 'text'],
+  ['clips', '✿・clips', 'text'],
+  ['looking-for-players', '✿・looking-for-players', 'text'],
+  ['game-night', '✿・game-night', 'text'],
+  ['memes', '✿・memes', 'text'],
+  ['pictures', '✿・pictures', 'text'],
+  ['videos', '✿・videos', 'text'],
+  ['music', '✿・music', 'text'],
+  // Channels made by the bot
+  ['suggestions', '✿・suggestions', 'text'],
+  ['showcase', '✿・showcase', 'text'],
+  // Voice rooms: keep the owner's 🔊 emoji, tidy the separator; the hub gets "✿・".
+  ['🔊 ROOM 0', '🔊・ROOM 0', 'voice'],
+  ['🔊 LATE NIGHT', '🔊・LATE NIGHT', 'voice'],
+  ['🔊 2 AM', '🔊・2 AM', 'voice'],
+  ['🔊 AFTER HOURS', '🔊・AFTER HOURS', 'voice'],
+  ['🔊 THE QUIET ROOM', '🔊・THE QUIET ROOM', 'voice'],
+  ['🔊 BACKGROUND NOISE', '🔊・BACKGROUND NOISE', 'voice'],
+  ['🔊 THE VOID', '🔊・THE VOID', 'voice'],
+  ['🔊 HANGOUT LOUNGE', '🔊・HANGOUT LOUNGE', 'voice'],
+  ['🔊 GAMING', '🔊・GAMING', 'voice'],
+  ['🔊 MUSIC LISTENING', '🔊・MUSIC LISTENING', 'voice'],
+  ['🔊 CREATE-A-ROOM', '✿・create-a-room', 'voice'],
+];
