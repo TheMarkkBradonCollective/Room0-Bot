@@ -7,26 +7,9 @@
 // Run with: npm run gamepicker
 import { pathToFileURL } from 'node:url';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { GAME_PICKER, GUILD_ID, ROLES, ROLE_GROUPS, ROOM0_THEME } from './config.js';
-import { connectGuild, findRole, normalize, runCli, TEXT_TYPES } from './lib.js';
-
-const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
-
-// Role name is "<emoji> <GAME>". Split it into the emoji and the plain game name.
-export function splitRoleEmoji(roleName) {
-  const text = String(roleName);
-  const first = [...segmenter.segment(text)][0]?.segment ?? '';
-  return { emoji: first, gameName: text.slice(first.length).trim() };
-}
-
-// Emoji compare key: drop the variation selector so "🎖️" and "🎖" match.
-export function emojiKey(emoji) {
-  return String(emoji ?? '').replace(/\uFE0F/g, '').trim();
-}
-
-export function gameEmoji(roleDef) {
-  return splitRoleEmoji(roleDef.name).emoji;
-}
+import { GAME_PICKER, ROLES, ROLE_GROUPS, ROOM0_THEME } from './config.js';
+import { connectGuild, normalize, runCli, TEXT_TYPES } from './lib.js';
+import { splitRoleEmoji } from './emoji.js';
 
 // Every game role, in group order: { group, gameName, emoji, key, def }.
 export function gameList() {
@@ -68,10 +51,6 @@ export function gamePickerPages() {
   }
   flush();
   return pages;
-}
-
-export function isGamePickerChannel(channel) {
-  return Boolean(channel) && normalize(channel.name) === normalize(GAME_PICKER.channel);
 }
 
 function pageFooter(pageIndex, pageCount) {
@@ -238,48 +217,6 @@ export async function postGamePicker(guild) {
     games: plan.reduce((sum, step) => sum + step.games.length, 0),
     reactionsPerMessage: counts,
   };
-}
-
-// Handle a reaction add/remove on a game picker message. Returns what happened.
-// Ignores bots, other channels, other messages and emoji that are not in the game list.
-export async function handleGameReaction(reaction, user, type = 'add') {
-  const ignored = { status: 'ignored' };
-  if (!user || user.bot) return { ...ignored, reason: 'bot' };
-  if (!['add', 'remove'].includes(type)) return { ...ignored, reason: 'type' };
-
-  if (reaction.partial) await reaction.fetch().catch(() => {});
-  const message = reaction.message;
-  if (!message) return { ...ignored, reason: 'no message' };
-
-  const guild = message.guild ?? message.channel?.guild ?? null;
-  if (!guild || guild.id !== GUILD_ID) return { ...ignored, reason: 'guild' };
-
-  const botId = message.client?.user?.id ?? reaction.client?.user?.id ?? null;
-  if (!botId || !isPickerMessage(message, botId)) return { ...ignored, reason: 'message' };
-
-  const channel = message.channel ?? (await guild.channels.fetch(message.channelId).catch(() => null));
-  if (!isGamePickerChannel(channel)) return { ...ignored, reason: 'channel' };
-
-  const item = gameReactionMap().get(emojiKey(reaction.emoji?.name));
-  if (!item) return { ...ignored, reason: 'emoji' };
-
-  const role = findRole(guild, item.def);
-  if (!role) return { status: 'error', reason: `Role ${item.def.name} is missing.` };
-
-  try {
-    const member = await guild.members.fetch(user.id);
-    const has = member.roles.cache.has(role.id);
-    if (type === 'add') {
-      if (has) return { status: 'noop', role, reason: 'already has role' };
-      await member.roles.add(role, 'Game picker reaction');
-      return { status: 'added', role };
-    }
-    if (!has) return { status: 'noop', role, reason: 'does not have role' };
-    await member.roles.remove(role, 'Game picker reaction');
-    return { status: 'removed', role };
-  } catch (error) {
-    return { status: 'error', role, reason: error.message };
-  }
 }
 
 async function main() {
