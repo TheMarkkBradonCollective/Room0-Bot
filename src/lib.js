@@ -13,6 +13,7 @@ import {
   CHANNELS,
   GUILD_ID,
   POSTS,
+  ROOM0_THEME,
   ROLES,
   ROLE_GROUPS,
   ROLE_MENU,
@@ -41,10 +42,64 @@ export function requireToken() {
   return token;
 }
 
-export function createClient() {
+// Privileged intent flag pairs (normal + limited) from Discord application flags.
+export const PORTAL_FLAGS = {
+  GUILD_MEMBERS: [1n << 14n, 1n << 15n],
+  MESSAGE_CONTENT: [1n << 18n, 1n << 19n],
+};
+
+// Read the app's public flags from Discord (no gateway login needed).
+export async function fetchAppInfo(token) {
+  const res = await fetch('https://discord.com/api/v10/applications/@me', {
+    headers: { Authorization: `Bot ${token}` },
+  });
+  if (!res.ok) {
+    throw new Error(`Could not read the bot application from Discord (HTTP ${res.status}). Check DISCORD_BOT_TOKEN.`);
+  }
+  return res.json();
+}
+
+// True when at least one of the flag bits is set on the application.
+export function appHasFlag(app, bits) {
+  const flags = BigInt(app?.flags ?? 0);
+  return bits.some((bit) => (flags & bit) !== 0n);
+}
+
+export function createClient({ guildMembers = false } = {}) {
   // Guilds = server info. GuildVoiceStates = needed for join-to-create rooms.
-  // No privileged intents.
-  return new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+  // GuildMembers = welcome and goodbye messages. It is privileged: only ask for
+  // it when the Server Members Intent is ON in the Developer Portal, or login fails.
+  const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates];
+  if (guildMembers) intents.push(GatewayIntentBits.GuildMembers);
+  return new Client({ intents });
+}
+
+// Text block with a decorative divider above and below (Room 0 look).
+export function withDivider(text) {
+  return `${ROOM0_THEME.divider}\n\n${text}\n\n${ROOM0_THEME.divider}`;
+}
+
+// Fill {name} placeholders in a config template. Unknown placeholders stay as they are.
+export function fillTemplate(template, values) {
+  return String(template).replace(/\{(\w+)\}/g, (match, key) =>
+    Object.prototype.hasOwnProperty.call(values, key) ? values[key] : match,
+  );
+}
+
+// Embed for a join or goodbye message. settings = GREETINGS.join or GREETINGS.leave.
+export function buildGreetingEmbed(settings, values, thumbnailUrl) {
+  const embed = new EmbedBuilder()
+    .setTitle(settings.title)
+    .setDescription(withDivider(fillTemplate(settings.body, values)))
+    .setColor(settings.color ?? ROOM0_THEME.color)
+    .setFooter({ text: settings.footer ?? ROOM0_THEME.footer });
+  if (thumbnailUrl) embed.setThumbnail(thumbnailUrl);
+  return embed;
+}
+
+export function firstWords(text, max = 60) {
+  const clean = String(text).replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
 
 export async function fetchRoom0Guild(client) {
