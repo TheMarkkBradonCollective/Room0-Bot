@@ -2,7 +2,7 @@
 // reaction roles and the join-to-create voice rooms. Start with: npm run start
 import { ChannelType, MessageFlags } from 'discord.js';
 import { CHANNELS, GREETINGS, GUILD_ID, ROLE_GROUPS, ROLES } from './config.js';
-import { handleGameReaction } from './gamepicker.js';
+import { colourRoleDefs, handleReactionRole } from './reactionroles.js';
 import {
   PORTAL_FLAGS,
   appHasFlag,
@@ -123,7 +123,9 @@ async function handleRoleButton(interaction) {
     }
 
     if (def.kind === 'color') {
-      const otherColors = ROLES.filter((r) => r.kind === 'color' && r.name !== def.name)
+      // Single colour choice across the whole palette (buttons and profile picker agree).
+      const otherColors = colourRoleDefs()
+        .filter((r) => normalize(r.name) !== normalize(def.name))
         .map((r) => findRole(guild, r))
         .filter((r) => r && member.roles.cache.has(r.id));
       if (otherColors.length) {
@@ -303,21 +305,22 @@ async function main() {
     }
   });
 
-  // Game picker: react with a game's emoji to get its role, remove the reaction to remove it.
-  // Bots, other channels, other messages and unknown emoji are ignored.
+  // Reaction pickers (games and profile): react to get the role, remove the reaction to
+  // remove it. Single-choice groups switch the role. Bots, other channels, other messages
+  // and unknown emoji are ignored.
   client.on('messageReactionAdd', async (reaction, user) => {
     try {
-      await handleGameReaction(reaction, user, 'add');
+      await handleReactionRole(reaction, user, 'add');
     } catch (error) {
-      console.error('Game picker reaction add error:', error.message);
+      console.error('Reaction picker add error:', error.message);
     }
   });
 
   client.on('messageReactionRemove', async (reaction, user) => {
     try {
-      await handleGameReaction(reaction, user, 'remove');
+      await handleReactionRole(reaction, user, 'remove');
     } catch (error) {
-      console.error('Game picker reaction remove error:', error.message);
+      console.error('Reaction picker remove error:', error.message);
     }
   });
 
@@ -353,7 +356,7 @@ async function main() {
     await cleanupTempRooms(guild);
     console.log(`Room 0 Bot is online as ${client.user.tag}.`);
     console.log(`Connected to ${guild.name} (${guild.id}).`);
-    console.log('Role buttons, game role menus, game picker reactions and join-to-create rooms are active.');
+    console.log('Role buttons, game role menus, game and profile picker reactions and join-to-create rooms are active.');
     if (membersIntent) {
       console.log(`Welcome and goodbye messages are active in #${GREETINGS.channel}.`);
     } else {
