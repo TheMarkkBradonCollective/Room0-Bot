@@ -2,7 +2,7 @@
   "name": "room0-bot",
   "version": "1.0.0",
   "private": true,
-  "description": "Small Discord bot that audits and sets up the Room 0 server as a community hangout.",
+  "description": "Small Discord bot that audits, decorates and sets up the Room 0 server as a community hangout.",
   "type": "module",
   "engines": {
     "node": ">=22.9"
@@ -10,10 +10,11 @@
   "scripts": {
     "audit": "node --env-file-if-exists=.env src/audit.js",
     "setup": "node --env-file-if-exists=.env src/setup.js",
+    "decorate": "node --env-file-if-exists=.env src/decorate.js",
     "post": "node --env-file-if-exists=.env src/post.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "plan": "node src/plan.js",
-    "check": "node --check src/config.js && node --check src/lib.js && node --check src/audit.js && node --check src/setup.js && node --check src/post.js && node --check src/index.js && node src/plan.js"
+    "check": "node --check src/config.js && node --check src/lib.js && node --check src/audit.js && node --check src/setup.js && node --check src/decorate.js && node --check src/post.js && node --check src/index.js && node src/plan.js"
   },
   "dependencies": {
     "discord.js": "^14.16.3"
