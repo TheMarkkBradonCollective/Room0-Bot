@@ -168,7 +168,7 @@ async function main() {
       }
     }
 
-    // 4. Rules + role buttons in #read-this-first, and game role menus in #pick-your-roles
+    // 4. Rules + role picker in #read-this-first, and game role menus in #pick-your-roles
     let rulesResult;
     let roleMenuResult;
     if (!canView || !canSend) {
@@ -192,10 +192,10 @@ async function main() {
     console.log(`Roles reused: ${reusedRoles.join(', ') || 'none'}`);
     if (rulesResult.status === 'posted') {
       console.log(
-        `Rules and role menu: posted in #${rulesResult.channel.name}${rulesResult.plain ? ' as plain text (missing Embed Links)' : ''}.`,
+        `Rules message: posted in #${rulesResult.channel.name}, with the role picker under it${rulesResult.plain ? ' as plain text (missing Embed Links)' : ''}.`,
       );
-    } else if (rulesResult.status === 'exists') {
-      console.log(`Rules and role menu: already posted in #${rulesResult.channel.name}. Nothing new posted.`);
+    } else if (rulesResult.status === 'updated') {
+      console.log(`Rules and role buttons: updated in #${rulesResult.channel.name}.`);
     } else {
       console.log(`Rules and role buttons: NOT posted. ${rulesResult.reason}`);
     }
