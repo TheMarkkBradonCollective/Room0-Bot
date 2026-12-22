@@ -20,6 +20,7 @@ Privileged intents (both in the Developer Portal, **Bot → Privileged Gateway I
 - **Replace owner messages** (`npm run replace-owner`): posts a bot embed with the owner's own words in the same channel, checks the embed, then deletes his old plain message. Needs the Message Content Intent. Never touches other members.
 - **Layout** (`npm run layout`): cleans the bot embeds (one divider line, rules at the top of `#read-this-first`, role picker under it), updates the game role menus, and puts categories and key channels in the order from `CHANNEL_ORDER`.
 - **Order** (`npm run order`): applies only the channel order from `CHANNEL_ORDER`. Never renames, creates or deletes.
+- **Game picker** (`npm run gamepicker`): creates or reuses the read-only `#🎮・games-you-play` channel in `🎮 PLAYROOM` and posts the game list as embeds with one reaction per game (see below).
 - **Start** (`npm run start`): keeps the bot online for the role buttons, the game role menus, join-to-create rooms, and welcome/goodbye messages.
 
 ### Live layout
@@ -33,7 +34,7 @@ Top to bottom (from `npm run order`):
 | 3 | `👥 PEOPLE` | `✿・introductions`, `who-are-you`, `roll-call`, `new-faces` |
 | 4 | `🕳️ THE HALLWAY` | `room-1`, `room-2`, `wrong-room`, `the-door` |
 | 5 | `📼 THE ARCHIVE` | `✿・memes`, `✿・pictures`, `✿・music`, `✿・videos`, `things-i-found`, `internet-trash` |
-| 6 | `🎮 PLAYROOM` | `✿・gaming`, `✿・clips`, `✿・looking-for-players`, `✿・game-night` |
+| 6 | `🎮 PLAYROOM` | `✿・gaming`, `✿・clips`, `✿・looking-for-players`, `✿・game-night`, `🎮・games-you-play` (game list with reactions, read-only) |
 | 7 | `🔊 THE LATE SHIFT` | `✿・create-a-room` (join-to-create hub, top), `🔊・ROOM 0`, `🔊・LATE NIGHT`, `🔊・2 AM`, `🔊・AFTER HOURS`, `🔊・THE QUIET ROOM`, `🔊・BACKGROUND NOISE`, `🔊・THE VOID`, `🔊・HANGOUT LOUNGE`, `🔊・GAMING`, `🔊・MUSIC LISTENING` |
 | 8 | `🛠️ THE WORKBENCH` | `✿・dev-log`, `✿・help` |
 | 9 | `🔒 THE BACKROOM` | `moderator-only` (private), `nothing-is-here`, `you-werent-supposed-to-see-this`, `404`, `do-not-open`, `someone-was-here` |
@@ -58,6 +59,14 @@ Top to bottom (from `npm run order`):
 ### Embed layout
 
 The rules embed in `#read-this-first` is first, with one title ("Read this first"), one plain divider line and the owner's rule lines as he wrote them. The role picker with the ping/color buttons is a second message under it. The owner embeds in `#you-found-it` and `#✿・room-0` use the same single divider, with his words unchanged. Each prompt lives in its own channel (introductions, showcase, suggestions, clips, random, dev-log, help). `npm run layout` cleans and updates all of this; safe to run again.
+
+### Game picker (`#🎮・games-you-play`)
+
+The channel is in `🎮 PLAYROOM` and is read-only for members: they can view and react, not post. It holds the 58 game roles, grouped by game category (Shooter, Racing and driving, Sandbox and building, Survival and horror, Strategy and sims, GTA and FiveM, MOBA and MMO, Party and fighting, Other). Each game is on its own line with its emoji.
+
+Discord allows at most 20 different reactions on one message, so the list is split into 3 embed messages of at most 20 games each: 18 (Shooter) + 20 (Racing, Sandbox, Survival) + 20 (Strategy, GTA, MOBA, Party, Other). Each message has the title `Games you play` (pages 2 and 3 add `(2/3)` and `(3/3)`), one short line, and one reaction per game in the same order as the lines. The bot adds the reactions itself.
+
+Reacting with a game's emoji gives that game's role. Removing the reaction removes the role. The handler ignores bots, other channels, other messages and emoji that are not on the list. The roles are the same 58 roles used by `#✿・pick-your-roles`, so both pickers agree. This needs `npm run start` running.
 
 ### Welcome and goodbye messages
 
@@ -84,6 +93,7 @@ Join `✿・create-a-room`. The bot makes a room named `✿・<your name>'s room
 | `src/post.js` | Posts starter messages |
 | `src/community.js` | Community rules/updates channels, category moves, welcome screen |
 | `src/order.js` | Puts categories and key channels in the `CHANNEL_ORDER` order |
+| `src/gamepicker.js` | Game picker channel, list embeds, reactions and reaction-role handler |
 | `src/layout.js` | Cleans embeds, updates rules/picker/menus, applies the channel order |
 | `src/replace-owner.js` | Replaces the owner's plain messages with bot embeds (needs Message Content Intent) |
 | `src/index.js` | Stays online: role buttons, game select menus, join-to-create, welcome/goodbye |
@@ -150,6 +160,7 @@ npm run start      # keep online for role buttons, menus, temp rooms, welcome/go
 | `npm run community` | Sets rules channel `#read-this-first`, updates channel `#announcements`, moves `#rules` and `#moderator-only` to their categories, turns the welcome screen on. |
 | `npm run layout` | Cleans the rules/owner embeds, updates the role picker and game menus, and applies the channel order. |
 | `npm run order` | Applies only the channel order from `CHANNEL_ORDER`. |
+| `npm run gamepicker` | Creates or reuses `#🎮・games-you-play` and posts the game list embeds with one reaction per game. |
 | `npm run replace-owner` | Replaces the owner's plain info messages with bot embeds, then deletes the old ones. Only the owner's messages. Needs Message Content Intent. |
 | `npm run start` | Keeps the bot online for role buttons, game menus, join-to-create rooms, welcome and goodbye messages. |
 | `npm run plan` | Prints the offline plan. |
