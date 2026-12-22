@@ -129,16 +129,17 @@ export const CHANNELS = [
 // Self-assign roles, named in the server style (emoji + CAPS).
 // kind: 'ping' = get pinged for events, 'color' = pick one name color,
 //       'group' = picked from the select menus in #pick-your-roles (group = group key).
+// color: used by the game picker channel (one embed per game, divider per group).
 export const ROLE_GROUPS = [
-  { key: 'shooter', label: 'Shooter' },
-  { key: 'racing', label: 'Racing and driving' },
-  { key: 'sandbox', label: 'Sandbox and building' },
-  { key: 'survival', label: 'Survival and horror' },
-  { key: 'strategy', label: 'Strategy and sims' },
-  { key: 'gta', label: 'GTA and FiveM' },
-  { key: 'moba', label: 'MOBA and MMO' },
-  { key: 'party', label: 'Party and fighting' },
-  { key: 'other', label: 'Other' },
+  { key: 'shooter', label: 'Shooter', color: 0xe74c3c },
+  { key: 'racing', label: 'Racing and driving', color: 0xf1c40f },
+  { key: 'sandbox', label: 'Sandbox and building', color: 0x2ecc71 },
+  { key: 'survival', label: 'Survival and horror', color: 0x16a085 },
+  { key: 'strategy', label: 'Strategy and sims', color: 0x3498db },
+  { key: 'gta', label: 'GTA and FiveM', color: 0x34495e },
+  { key: 'moba', label: 'MOBA and MMO', color: 0x9b59b6 },
+  { key: 'party', label: 'Party and fighting', color: 0xe91e63 },
+  { key: 'other', label: 'Other', color: 0x95a5a6 },
 ];
 
 export const ROLES = [
@@ -253,6 +254,21 @@ export const ROLE_MENU = {
   myPicksButton: 'Load my current picks',
   myPicksHint:
     'Your current roles are already selected. Add or remove roles; changes save at once.\nThis copy is private. Other members see the shared menus in the channel.',
+};
+
+// Game picker channel: one embed list of the 58 games, each game on its own line with its emoji,
+// one reaction per game in the same order. Reacting with a game's emoji gives that game's role;
+// removing the reaction removes the role. The channel is read-only for members.
+// Discord allows at most 20 different reactions on one message, so the list is split into
+// pages of at most 20 games, one embed message per page (18 + 20 + 20 = 58).
+export const GAME_PICKER = {
+  channel: '🎮・games-you-play',
+  category: '🎮 PLAYROOM',
+  topic: 'React to a game to get its role.',
+  title: 'Games you play',
+  hint: "React with a game's emoji to get that role and get pinged when people play it.",
+  footerPrefix: 'Room 0 · games · ',
+  maxReactions: 20,
 };
 
 // Starter messages for `npm run post`. channel = channel name (or plan alias) to post in.
