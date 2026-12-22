@@ -5,6 +5,7 @@ import { CHANNELS, GREETINGS, GUILD_ID, ROLE_GROUPS, ROLES } from './config.js';
 import {
   PORTAL_FLAGS,
   appHasFlag,
+  buildGameRoleMenuPayloads,
   buildGreetingEmbed,
   createClient,
   fetchAppInfo,
@@ -190,6 +191,34 @@ async function handleGameSelect(interaction) {
   }
 }
 
+// Button under the shared menus: opens a private copy of all group menus with the
+// member's current roles already selected (the defaults). Works across both pages.
+async function handleMyRolesButton(interaction) {
+  const reply = (content) =>
+    (interaction.replied || interaction.deferred
+      ? interaction.followUp({ content, flags: MessageFlags.Ephemeral })
+      : interaction.reply({ content, flags: MessageFlags.Ephemeral })
+    ).catch(() => {});
+
+  if (!interaction.inGuild() || interaction.guildId !== GUILD_ID) {
+    await reply('This button only works in Room 0.');
+    return;
+  }
+
+  try {
+    const member = await interaction.guild.members.fetch(interaction.user.id);
+    const payloads = buildGameRoleMenuPayloads({ member });
+    for (let i = 0; i < payloads.length; i += 1) {
+      const payload = { ...payloads[i], flags: MessageFlags.Ephemeral };
+      if (i === 0) await interaction.reply(payload);
+      else await interaction.followUp(payload);
+    }
+  } catch (error) {
+    console.error(`My roles button failed for ${interaction.user.tag}:`, error.message);
+    await reply('I could not open your roles right now. Please try again.');
+  }
+}
+
 function greetingValues(member, guild) {
   const rules = resolveChannel(guild, 'read-this-first');
   const intro = resolveChannel(guild, 'introductions');
@@ -260,6 +289,10 @@ async function main() {
   });
 
   client.on('interactionCreate', async (interaction) => {
+    if (interaction.isButton() && interaction.customId === 'myroles:open') {
+      await handleMyRolesButton(interaction);
+      return;
+    }
     if (interaction.isButton() && interaction.customId.startsWith('role:')) {
       await handleRoleButton(interaction);
       return;
