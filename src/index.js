@@ -1,16 +1,25 @@
 // Keeps the bot online for the role buttons, the game role menus and the
 // join-to-create voice rooms. Start with: npm run start
 import { ChannelType, MessageFlags } from 'discord.js';
-import { CHANNELS, GUILD_ID, ROLE_GROUPS, ROLES } from './config.js';
+import { CHANNELS, GREETINGS, GUILD_ID, ROLE_GROUPS, ROLES } from './config.js';
 import {
+  PORTAL_FLAGS,
+  appHasFlag,
+  buildGreetingEmbed,
   createClient,
+  fetchAppInfo,
   fetchRoom0Guild,
   findExistingChannel,
   findRole,
   normalize,
   requireToken,
+  resolveChannel,
   runCli,
 } from './lib.js';
+
+const MEMBERS_INTENT_HELP =
+  'Server Members Intent is OFF in the Developer Portal, so welcome and goodbye messages are paused. ' +
+  'Turn it on: https://discord.com/developers/applications → Room 0 → Bot → Privileged Gateway Intents → Server Members Intent → Save Changes. Then restart the bot.';
 
 // Temporary voice rooms made by the join-to-create hub.
 const TEMP_ROOM_REGEX = /^✿・.+['’]s room$/;
@@ -178,8 +187,74 @@ async function handleGameSelect(interaction) {
   }
 }
 
+function greetingValues(member, guild) {
+  const rules = resolveChannel(guild, 'read-this-first');
+  const intro = resolveChannel(guild, 'introductions');
+  return {
+    mention: `<@${member.id}>`,
+    username: member.user.username,
+    displayName: member.displayName ?? member.user.username,
+    server: guild.name,
+    rulesChannel: rules ? `<#${rules.id}>` : '#read-this-first',
+    introChannel: intro ? `<#${intro.id}>` : '#introductions',
+  };
+}
+
+// Welcome message on join: one mention of the new member, no server-wide pings.
+async function handleMemberJoin(member) {
+  const guild = member.guild;
+  try {
+    const channel = resolveChannel(guild, GREETINGS.channel);
+    if (!channel) {
+      console.warn(`Welcome message skipped: channel #${GREETINGS.channel} was not found.`);
+      return;
+    }
+    const embed = buildGreetingEmbed(
+      GREETINGS.join,
+      greetingValues(member, guild),
+      member.user.displayAvatarURL({ size: 256 }),
+    );
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [], users: [member.id] } });
+  } catch (error) {
+    console.error(`Welcome message failed for ${member.user.tag}:`, error.message);
+  }
+}
+
+// Goodbye message on leave: username only, no mentions.
+async function handleMemberLeave(member) {
+  const guild = member.guild;
+  try {
+    const channel = resolveChannel(guild, GREETINGS.channel);
+    if (!channel) {
+      console.warn(`Goodbye message skipped: channel #${GREETINGS.channel} was not found.`);
+      return;
+    }
+    const embed = buildGreetingEmbed(
+      GREETINGS.leave,
+      greetingValues(member, guild),
+      member.user.displayAvatarURL({ size: 256 }),
+    );
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+  } catch (error) {
+    console.error(`Goodbye message failed for ${member.user?.tag ?? member.id}:`, error.message);
+  }
+}
+
 async function main() {
-  const client = createClient();
+  const token = requireToken();
+  const app = await fetchAppInfo(token);
+  const membersIntent = appHasFlag(app, PORTAL_FLAGS.GUILD_MEMBERS);
+  const client = createClient({ guildMembers: membersIntent });
+
+  client.on('guildMemberAdd', async (member) => {
+    if (member.guild.id !== GUILD_ID) return;
+    await handleMemberJoin(member);
+  });
+
+  client.on('guildMemberRemove', async (member) => {
+    if (member.guild.id !== GUILD_ID) return;
+    await handleMemberLeave(member);
+  });
 
   client.on('interactionCreate', async (interaction) => {
     if (interaction.isButton() && interaction.customId.startsWith('role:')) {
@@ -217,13 +292,18 @@ async function main() {
     if (channel?.id) tempOwners.delete(channel.id);
   });
 
-  await client.login(requireToken());
+  await client.login(token);
   try {
     const guild = await fetchRoom0Guild(client);
     await cleanupTempRooms(guild);
     console.log(`Room 0 Bot is online as ${client.user.tag}.`);
     console.log(`Connected to ${guild.name} (${guild.id}).`);
     console.log('Role buttons, game role menus and join-to-create rooms are active.');
+    if (membersIntent) {
+      console.log(`Welcome and goodbye messages are active in #${GREETINGS.channel}.`);
+    } else {
+      console.warn(MEMBERS_INTENT_HELP);
+    }
     console.log('Keep this running and press Ctrl+C to stop.');
   } catch (error) {
     console.error(error.message);
