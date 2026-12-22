@@ -147,10 +147,18 @@ async function main() {
     if (!guild.welcomeScreen) missing.push('Welcome screen (set it after enabling Community)');
 
     const startHere = findExistingChannel(guild, CHANNELS.find((c) => c.name === 'start-here'));
-    let rulesStatus = 'not posted (no #start-here channel)';
+    let rulesStatus = 'not posted (no #read-this-first channel)';
     if (startHere) {
       const has = await channelHasMarker(startHere, 'Room 0 · rules');
-      rulesStatus = has ? 'posted in #start-here' : `not posted in #${startHere.name}`;
+      rulesStatus = has ? `posted in #${startHere.name}` : `not posted in #${startHere.name}`;
+    }
+
+    const pickRolesDef = CHANNELS.find((c) => c.name === '✿・pick-your-roles');
+    const pickRolesChannel = pickRolesDef ? findExistingChannel(guild, pickRolesDef) : null;
+    let roleMenuStatus = 'not posted (no #pick-your-roles channel)';
+    if (pickRolesChannel) {
+      const has = await channelHasMarker(pickRolesChannel, 'Room 0 · roles');
+      roleMenuStatus = has ? `posted in #${pickRolesChannel.name}` : `not posted in #${pickRolesChannel.name}`;
     }
 
     console.log('WHAT IS MISSING (compared with the hangout plan)');
@@ -169,7 +177,8 @@ async function main() {
       console.log('  Duplicate matches (left untouched by setup):');
       for (const item of duplicates) console.log(`    - ${item}`);
     }
-    console.log(`  Rules and role menu message: ${rulesStatus}`);
+    console.log(`  Rules and role buttons message: ${rulesStatus}`);
+    console.log(`  Game role menu message: ${roleMenuStatus}`);
     console.log('');
 
     const extras = [...guild.channels.cache.values()]
