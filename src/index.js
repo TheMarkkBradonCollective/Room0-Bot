@@ -1,7 +1,8 @@
-// Keeps the bot online for the role buttons, the game role menus and the
-// join-to-create voice rooms. Start with: npm run start
+// Keeps the bot online for the role buttons, the game role menus, the game picker
+// reaction roles and the join-to-create voice rooms. Start with: npm run start
 import { ChannelType, MessageFlags } from 'discord.js';
 import { CHANNELS, GREETINGS, GUILD_ID, ROLE_GROUPS, ROLES } from './config.js';
+import { handleGameReaction } from './gamepicker.js';
 import {
   PORTAL_FLAGS,
   appHasFlag,
@@ -302,6 +303,24 @@ async function main() {
     }
   });
 
+  // Game picker: react with a game's emoji to get its role, remove the reaction to remove it.
+  // Bots, other channels, other messages and unknown emoji are ignored.
+  client.on('messageReactionAdd', async (reaction, user) => {
+    try {
+      await handleGameReaction(reaction, user, 'add');
+    } catch (error) {
+      console.error('Game picker reaction add error:', error.message);
+    }
+  });
+
+  client.on('messageReactionRemove', async (reaction, user) => {
+    try {
+      await handleGameReaction(reaction, user, 'remove');
+    } catch (error) {
+      console.error('Game picker reaction remove error:', error.message);
+    }
+  });
+
   // Join-to-create: hub -> temporary room named after the member -> delete when empty.
   client.on('voiceStateUpdate', async (oldState, newState) => {
     const guild = newState.guild;
@@ -334,7 +353,7 @@ async function main() {
     await cleanupTempRooms(guild);
     console.log(`Room 0 Bot is online as ${client.user.tag}.`);
     console.log(`Connected to ${guild.name} (${guild.id}).`);
-    console.log('Role buttons, game role menus and join-to-create rooms are active.');
+    console.log('Role buttons, game role menus, game picker reactions and join-to-create rooms are active.');
     if (membersIntent) {
       console.log(`Welcome and goodbye messages are active in #${GREETINGS.channel}.`);
     } else {
