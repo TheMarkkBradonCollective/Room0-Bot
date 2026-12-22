@@ -1,82 +1,230 @@
-// Keeps the bot online so the role buttons in #start-here work.
-// Start with: npm run start
-import { MessageFlags } from 'discord.js';
-import { GUILD_ID, ROLES } from './config.js';
+// Keeps the bot online for the role buttons, the game role menus and the
+// join-to-create voice rooms. Start with: npm run start
+import { ChannelType, MessageFlags } from 'discord.js';
+import { CHANNELS, GUILD_ID, ROLE_GROUPS, ROLES } from './config.js';
 import {
   createClient,
   fetchRoom0Guild,
+  findExistingChannel,
   findRole,
   normalize,
   requireToken,
   runCli,
 } from './lib.js';
 
+// Temporary voice rooms made by the join-to-create hub.
+const TEMP_ROOM_REGEX = /^✿・.+['’]s room$/;
+const tempOwners = new Map(); // channelId -> memberId
+
+function isTempRoom(channel) {
+  return Boolean(channel) && channel.type === ChannelType.GuildVoice && TEMP_ROOM_REGEX.test(channel.name);
+}
+
+function getHub(guild) {
+  const hubDef = CHANNELS.find((c) => c.joinToCreate);
+  return hubDef ? findExistingChannel(guild, hubDef) : null;
+}
+
+function tempRoomName(member) {
+  const raw = member.displayName ?? member.user.username;
+  const clean = raw.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'room';
+  // Always "'s room" so TEMP_ROOM_REGEX matches every name (including names ending in s).
+  return `✿・${clean}'s room`;
+}
+
+async function deleteIfEmpty(channel) {
+  if (!isTempRoom(channel)) return;
+  if (channel.members.size > 0) return;
+  tempOwners.delete(channel.id);
+  await channel.delete('Temporary room is empty').catch(() => {});
+}
+
+async function handleJoinToCreate(guild, hub, member) {
+  // Reuse a room this member already owns (tracked in memory or found by name after a restart).
+  let room = null;
+  const owned = [...tempOwners.entries()].find(([, ownerId]) => ownerId === member.id);
+  if (owned) room = guild.channels.cache.get(owned[0]) ?? null;
+  if (!room) room = guild.channels.cache.find((c) => isTempRoom(c) && c.name === tempRoomName(member)) ?? null;
+  if (room && room.userLimit > 0 && room.members.size >= room.userLimit) room = null;
+
+  let created = false;
+  if (!room) {
+    room = await guild.channels.create({
+      name: tempRoomName(member),
+      type: ChannelType.GuildVoice,
+      parent: hub.parentId,
+      reason: `Join-to-create room for ${member.user.tag}`,
+    });
+    created = true;
+  }
+  tempOwners.set(room.id, member.id);
+
+  try {
+    await member.voice.setChannel(room, 'Moved into their temporary room');
+  } catch (error) {
+    console.error(`Could not move ${member.user.tag} into a room:`, error.message);
+    tempOwners.delete(room.id);
+    if (created && room.members.size === 0) await room.delete('Temporary room cleanup').catch(() => {});
+  }
+}
+
+async function cleanupTempRooms(guild) {
+  for (const channel of guild.channels.cache.values()) {
+    if (isTempRoom(channel) && channel.members.size === 0) {
+      await channel.delete('Cleanup: empty temporary room').catch(() => {});
+      tempOwners.delete(channel.id);
+    }
+  }
+  const hub = getHub(guild);
+  if (hub) await hub.setPosition(0).catch(() => {});
+}
+
+async function handleRoleButton(interaction) {
+  const reply = (content) => interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
+
+  if (!interaction.inGuild() || interaction.guildId !== GUILD_ID) {
+    await reply('This role button only works in Room 0.');
+    return;
+  }
+
+  const key = interaction.customId.slice('role:'.length);
+  const def = ROLES.find((role) => role.kind !== 'group' && normalize(role.name) === key);
+  if (!def) {
+    await reply('That role is no longer available.');
+    return;
+  }
+
+  const guild = interaction.guild;
+  const role = findRole(guild, def);
+  if (!role) {
+    await reply(`The role ${def.name} is missing. Ask an admin to run "npm run setup".`);
+    return;
+  }
+
+  try {
+    const member = await guild.members.fetch(interaction.user.id);
+
+    if (member.roles.cache.has(role.id)) {
+      await member.roles.remove(role, 'Self-assign role (member clicked the button)');
+      await reply(`Removed **${role.name}**.`);
+      return;
+    }
+
+    if (def.kind === 'color') {
+      const otherColors = ROLES.filter((r) => r.kind === 'color' && r.name !== def.name)
+        .map((r) => findRole(guild, r))
+        .filter((r) => r && member.roles.cache.has(r.id));
+      if (otherColors.length) {
+        await member.roles.remove(otherColors, 'Switch color role');
+      }
+    }
+
+    await member.roles.add(role, 'Self-assign role (member clicked the button)');
+    await reply(`Added **${role.name}**.`);
+  } catch (error) {
+    console.error(`Role change failed for ${interaction.user.tag}:`, error.message);
+    await reply(
+      'I could not change that role. The bot role must be above it in Server Settings → Roles.',
+    );
+  }
+}
+
+async function handleGameSelect(interaction) {
+  const reply = (content) => interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
+
+  if (!interaction.inGuild() || interaction.guildId !== GUILD_ID) {
+    await reply('This role menu only works in Room 0.');
+    return;
+  }
+
+  const groupKey = interaction.customId.slice('games:'.length);
+  const group = ROLE_GROUPS.find((g) => g.key === groupKey);
+  const defs = ROLES.filter((r) => r.kind === 'group' && r.group === groupKey);
+  if (!group || defs.length === 0) {
+    await reply('That role group is no longer available.');
+    return;
+  }
+
+  const guild = interaction.guild;
+  try {
+    const member = await guild.members.fetch(interaction.user.id);
+    const selected = new Set(interaction.values);
+    const toAdd = [];
+    const toRemove = [];
+
+    for (const def of defs) {
+      const role = findRole(guild, def);
+      if (!role) continue;
+      const wants = selected.has(normalize(def.name));
+      const has = member.roles.cache.has(role.id);
+      if (wants && !has) toAdd.push(role);
+      if (!wants && has) toRemove.push(role);
+    }
+
+    if (toAdd.length) await member.roles.add(toAdd, 'Self-assign game roles (menu)');
+    if (toRemove.length) await member.roles.remove(toRemove, 'Self-assign game roles (menu)');
+
+    const names = defs.filter((d) => selected.has(normalize(d.name))).map((d) => d.name);
+    await reply(
+      names.length
+        ? `Saved your ${group.label.toLowerCase()} roles: ${names.join(', ')}.`
+        : `Cleared your ${group.label.toLowerCase()} roles.`,
+    );
+  } catch (error) {
+    console.error(`Game role menu failed for ${interaction.user.tag}:`, error.message);
+    await reply(
+      'I could not change those roles. The bot role must be above them in Server Settings → Roles.',
+    );
+  }
+}
+
 async function main() {
   const client = createClient();
 
   client.on('interactionCreate', async (interaction) => {
-    if (!interaction.isButton()) return;
-    if (!interaction.customId.startsWith('role:')) return;
-
-    const reply = (content) =>
-      interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
-
-    if (!interaction.inGuild() || interaction.guildId !== GUILD_ID) {
-      await reply('This role button only works in Room 0.');
+    if (interaction.isButton() && interaction.customId.startsWith('role:')) {
+      await handleRoleButton(interaction);
       return;
     }
-
-    const key = interaction.customId.slice('role:'.length);
-    const def = ROLES.find((role) => normalize(role.name) === key);
-    if (!def) {
-      await reply('That role is no longer available.');
-      return;
-    }
-
-    const guild = interaction.guild;
-    const role = findRole(guild, def);
-    if (!role) {
-      await reply(`The role ${def.name} is missing. Ask an admin to run "npm run setup".`);
-      return;
-    }
-
-    try {
-      const member = await guild.members.fetch(interaction.user.id);
-
-      if (member.roles.cache.has(role.id)) {
-        await member.roles.remove(role, 'Self-assign role (member clicked the button)');
-        await reply(`Removed **${role.name}**.`);
-        return;
-      }
-
-      if (def.kind === 'color') {
-        const otherColors = ROLES.filter((r) => r.kind === 'color' && r.name !== def.name)
-          .map((r) => findRole(guild, r))
-          .filter((r) => r && member.roles.cache.has(r.id));
-        if (otherColors.length) {
-          await member.roles.remove(otherColors, 'Switch color role');
-        }
-      }
-
-      await member.roles.add(role, 'Self-assign role (member clicked the button)');
-      await reply(`Added **${role.name}**.`);
-    } catch (error) {
-      console.error(`Role change failed for ${interaction.user.tag}:`, error.message);
-      await reply(
-        'I could not change that role. The bot role must be above it in Server Settings → Roles.',
-      );
+    if (interaction.isStringSelectMenu() && interaction.customId.startsWith('games:')) {
+      await handleGameSelect(interaction);
     }
   });
 
-  client.once('clientReady', () => {
-    console.log(`Room 0 Bot is online as ${client.user.tag}.`);
-    console.log('Role buttons are active. Keep this running and press Ctrl+C to stop.');
+  // Join-to-create: hub -> temporary room named after the member -> delete when empty.
+  client.on('voiceStateUpdate', async (oldState, newState) => {
+    const guild = newState.guild;
+    if (guild.id !== GUILD_ID) return;
+    try {
+      const leftId = oldState.channelId;
+      if (leftId && leftId !== newState.channelId) {
+        const left = oldState.channel ?? guild.channels.cache.get(leftId);
+        await deleteIfEmpty(left);
+      }
+
+      const member = newState.member ?? oldState.member;
+      if (!member || member.user.bot) return;
+      if (newState.channelId && newState.channelId !== oldState.channelId) {
+        const hub = getHub(guild);
+        if (hub && newState.channelId === hub.id) await handleJoinToCreate(guild, hub, member);
+      }
+    } catch (error) {
+      console.error('Join-to-create error:', error.message);
+    }
+  });
+
+  client.on('channelDelete', (channel) => {
+    if (channel?.id) tempOwners.delete(channel.id);
   });
 
   await client.login(requireToken());
   try {
     const guild = await fetchRoom0Guild(client);
+    await cleanupTempRooms(guild);
+    console.log(`Room 0 Bot is online as ${client.user.tag}.`);
     console.log(`Connected to ${guild.name} (${guild.id}).`);
+    console.log('Role buttons, game role menus and join-to-create rooms are active.');
+    console.log('Keep this running and press Ctrl+C to stop.');
   } catch (error) {
     console.error(error.message);
     client.destroy();
