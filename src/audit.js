@@ -50,13 +50,9 @@ async function main() {
     console.log(`  Updates channel: ${guild.publicUpdatesChannel?.name ?? 'not set'}`);
     console.log(`  AFK channel: ${guild.afkChannel?.name ?? 'not set'} (timeout ${guild.afkTimeout}s)`);
     console.log(`  Boosts: tier ${guild.premiumTier}, ${guild.premiumSubscriptionCount ?? 0} boosts`);
-    console.log(`  Welcome screen: ${guild.welcomeScreen ? 'ON' : 'OFF'}`);
-    if (guild.welcomeScreen) {
-      console.log(`    Description: ${guild.welcomeScreen.description ?? 'not set'}`);
-      for (const entry of guild.welcomeScreen.welcomeChannels) {
-        console.log(`    - #${entry.channel?.name ?? entry.channelId}: ${entry.description ?? ''}`);
-      }
-    }
+    // Discord does not send the welcome screen channels to bots. The feature flag is the signal.
+    const welcomeOn = guild.features.includes('WELCOME_SCREEN_ENABLED');
+    console.log(`  Welcome screen: ${welcomeOn ? 'ON (channels: check in the app)' : 'OFF'}`);
     console.log(
       `  Bot permissions missing: ${perms.missing.length ? perms.missing.join(', ') : 'none'}`,
     );
@@ -144,7 +140,9 @@ async function main() {
       missing.push('Community feature (optional: Server Settings → Enable Community)');
     }
     if (!guild.rulesChannel) missing.push('Rules channel setting (Server Settings → Rules Screening / Onboarding)');
-    if (!guild.welcomeScreen) missing.push('Welcome screen (set it after enabling Community)');
+    if (!guild.features.includes('WELCOME_SCREEN_ENABLED')) {
+      missing.push('Welcome screen (run "npm run community", or Server Settings → Welcome Screen)');
+    }
 
     const startHere = findExistingChannel(guild, CHANNELS.find((c) => c.name === 'start-here'));
     let rulesStatus = 'not posted (no #read-this-first channel)';
