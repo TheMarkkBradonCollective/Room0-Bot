@@ -309,13 +309,16 @@ export function buildPostPayload(key) {
 
 // ---------- Posting helpers ----------
 
+function hasMarker(embed, marker) {
+  const text = embed.footer?.text ?? '';
+  return text === marker || text.startsWith(`${marker} (`);
+}
+
 export async function channelHasMarker(channel, marker) {
   try {
     const messages = await channel.messages.fetch({ limit: 50 });
     return messages.some(
-      (m) =>
-        m.author?.id === channel.client.user?.id &&
-        m.embeds.some((embed) => embed.footer?.text === marker),
+      (m) => m.author?.id === channel.client.user?.id && m.embeds.some((embed) => hasMarker(embed, marker)),
     );
   } catch {
     // Most likely missing Read Message History. Do not block the post.
@@ -359,46 +362,114 @@ export async function postRules(guild, { force = false } = {}) {
 
 // ---------- Game role menu (#pick-your-roles) ----------
 
+// Discord limits: at most 25 options per select menu, and at most 5 rows per message.
+export const MAX_SELECT_OPTIONS = 25;
+export const MAX_SELECT_ROWS = 5;
+
 function groupRoles(groupKey) {
   return ROLES.filter((role) => role.kind === 'group' && role.group === groupKey);
 }
 
-function gameRoleMenuRows() {
-  return ROLE_GROUPS.map((group) => {
-    const roles = groupRoles(group.key);
-    const menu = new StringSelectMenuBuilder()
-      .setCustomId(`games:${group.key}`)
-      .setPlaceholder(`Pick your ${group.label.toLowerCase()} roles`)
-      .setMinValues(0)
-      .setMaxValues(Math.max(roles.length, 1))
-      .addOptions(roles.map((role) => ({ label: role.name, value: normalize(role.name) })));
-    return new ActionRowBuilder().addComponents(menu);
-  }).filter((row) => row.components[0].options.length > 0);
+// Roles of a group, split into chunks of at most 25 options (one select menu per chunk).
+export function groupRoleChunks(groupKey) {
+  const roles = groupRoles(groupKey);
+  const chunks = [];
+  for (let i = 0; i < roles.length; i += MAX_SELECT_OPTIONS) {
+    chunks.push(roles.slice(i, i + MAX_SELECT_OPTIONS));
+  }
+  return chunks;
 }
 
-function gameRoleMenuText() {
-  const groups = ROLE_GROUPS.map((group) => {
-    const roles = groupRoles(group.key);
-    return `**${group.label}**\n${roles.map((role) => role.name).join(' · ')}`;
-  });
-  return [ROLE_MENU.gameHint, '', ...groups].join('\n');
+// One entry per select menu row: { group, chunkIndex, chunkCount, roles }.
+function gameRoleMenuEntries() {
+  const entries = [];
+  for (const group of ROLE_GROUPS) {
+    const chunks = groupRoleChunks(group.key);
+    chunks.forEach((roles, chunkIndex) => {
+      entries.push({ group, chunkIndex, chunkCount: chunks.length, roles });
+    });
+  }
+  return entries;
 }
 
+function entryRow(entry) {
+  const { group, chunkIndex, chunkCount, roles } = entry;
+  const suffix = chunkCount > 1 ? ` (${chunkIndex + 1}/${chunkCount})` : '';
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId(chunkIndex === 0 ? `games:${group.key}` : `games:${group.key}:${chunkIndex}`)
+    .setPlaceholder(`Pick your roles: ${group.label}${suffix}`)
+    .setMinValues(0)
+    .setMaxValues(Math.max(roles.length, 1))
+    .addOptions(roles.map((role) => ({ label: role.name, value: normalize(role.name) })));
+  return new ActionRowBuilder().addComponents(menu);
+}
+
+// Rows and text grouped into pages of at most 5 rows (one Discord message per page).
+function gameRoleMenuPages() {
+  const entries = gameRoleMenuEntries();
+  const pages = [];
+  for (let i = 0; i < entries.length; i += MAX_SELECT_ROWS) {
+    pages.push(entries.slice(i, i + MAX_SELECT_ROWS));
+  }
+  return pages;
+}
+
+function pageText(entries, pageIndex, pageCount) {
+  const lines = [ROLE_MENU.gameHint];
+  if (pageCount > 1) lines.push('', `Menus ${pageIndex + 1} of ${pageCount}. Scroll down for the rest.`);
+  for (const entry of entries) {
+    const suffix = entry.chunkCount > 1 ? ` (${entry.chunkIndex + 1}/${entry.chunkCount})` : '';
+    lines.push('', `**${entry.group.label}${suffix}** (${entry.roles.length})`, entry.roles.map((role) => role.name).join(' · '));
+  }
+  return lines.join('\n');
+}
+
+function pageFooter(pageIndex, pageCount) {
+  return pageCount > 1 ? `${ROLE_MENU_MARKER} (${pageIndex + 1}/${pageCount})` : ROLE_MENU_MARKER;
+}
+
+// Payload for every menu page. Today: 9 groups -> 2 messages (5 rows + 4 rows).
+// Every group stays in one select menu unless it has more than 25 roles.
+export function buildGameRoleMenuPayloads() {
+  const pages = gameRoleMenuPages();
+  return pages.map((entries, pageIndex) => ({
+    embeds: [
+      new EmbedBuilder()
+        .setTitle(pageIndex === 0 ? ROLE_MENU.gameTitle : `${ROLE_MENU.gameTitle} (${pageIndex + 1}/${pages.length})`)
+        .setDescription(pageText(entries, pageIndex, pages.length))
+        .setColor(0x5865f2)
+        .setFooter({ text: pageFooter(pageIndex, pages.length) }),
+    ],
+    components: entries.map(entryRow),
+  }));
+}
+
+// Backwards helper: payload for the first menu message only.
 export function buildGameRoleMenuPayload() {
-  const embed = new EmbedBuilder()
-    .setTitle(ROLE_MENU.gameTitle)
-    .setDescription(gameRoleMenuText())
-    .setColor(0x5865f2)
-    .setFooter({ text: ROLE_MENU_MARKER });
-  return { embeds: [embed], components: gameRoleMenuRows() };
+  return buildGameRoleMenuPayloads()[0];
 }
 
-export function buildGameRoleMenuPlainText() {
-  return `**${ROLE_MENU.gameTitle}**\n${gameRoleMenuText()}`;
+function plainPageText(entries) {
+  return entries
+    .map((entry) => {
+      const suffix = entry.chunkCount > 1 ? ` (${entry.chunkIndex + 1}/${entry.chunkCount})` : '';
+      return `**${entry.group.label}${suffix}**\n${entry.roles.map((role) => role.name).join(' · ')}`;
+    })
+    .join('\n\n');
 }
 
-// Post (or find) the game role menu in #pick-your-roles.
-export async function postRoleMenu(guild, { force = false } = {}) {
+function gameRoleMenuPlainPayloads() {
+  const pages = gameRoleMenuPages();
+  return pages.map((entries, pageIndex) => ({
+    content: `**${ROLE_MENU.gameTitle}${pages.length > 1 ? ` (${pageIndex + 1}/${pages.length})` : ''}**\n${ROLE_MENU.gameHint}\n\n${plainPageText(entries)}`,
+    components: entries.map(entryRow),
+  }));
+}
+
+// Create or update the game role menu in #pick-your-roles.
+// If the bot already posted a menu there, it edits those messages in place (and sends
+// or removes extra pages as needed). It only deletes its own old menu messages.
+export async function postRoleMenu(guild) {
   const def = CHANNELS.find((c) => c.name === '✿・pick-your-roles');
   const channel = def ? findExistingChannel(guild, def) : null;
   if (!channel) {
@@ -418,14 +489,33 @@ export async function postRoleMenu(guild, { force = false } = {}) {
     };
   }
 
-  if (!force && (await channelHasMarker(channel, ROLE_MENU_MARKER))) {
-    return { status: 'exists', channel };
+  let existing = [];
+  try {
+    const messages = await channel.messages.fetch({ limit: 50 });
+    existing = [...messages.values()]
+      .filter(
+        (m) =>
+          m.author?.id === channel.client.user?.id &&
+          m.embeds.some((embed) => hasMarker(embed, ROLE_MENU_MARKER)),
+      )
+      .sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+  } catch {
+    // Missing Read Message History: treat as no old menu and post a new one.
   }
 
   const canEmbed = perms.has(PermissionFlagsBits.EmbedLinks);
-  const payload = canEmbed
-    ? buildGameRoleMenuPayload()
-    : { content: buildGameRoleMenuPlainText(), components: gameRoleMenuRows() };
-  await channel.send(payload);
-  return { status: 'posted', channel, plain: !canEmbed };
+  const payloads = canEmbed ? buildGameRoleMenuPayloads() : gameRoleMenuPlainPayloads();
+
+  if (existing.length === 0) {
+    for (const payload of payloads) await channel.send(payload);
+    return { status: 'posted', channel, pages: payloads.length, plain: !canEmbed };
+  }
+
+  const edited = Math.min(existing.length, payloads.length);
+  for (let i = 0; i < edited; i += 1) await existing[i].edit(payloads[i]);
+  for (let i = existing.length; i < payloads.length; i += 1) await channel.send(payloads[i]);
+  for (let i = payloads.length; i < existing.length; i += 1) {
+    await existing[i].delete().catch(() => {});
+  }
+  return { status: 'updated', channel, pages: payloads.length, plain: !canEmbed };
 }
