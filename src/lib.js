@@ -86,7 +86,11 @@ export async function runCli(main) {
 // ---------- Lookups ----------
 
 export function findCategory(guild, def) {
-  return guild.categories.find((c) => normalize(c.name) === normalize(def.name)) ?? null;
+  return (
+    guild.channels.cache.find(
+      (c) => c.type === ChannelType.GuildCategory && normalize(c.name) === normalize(def.name),
+    ) ?? null
+  );
 }
 
 function channelKey(def) {
