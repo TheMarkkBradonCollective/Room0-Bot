@@ -9,6 +9,7 @@ import {
   findExistingChannel,
   findChannelDuplicates,
   findRole,
+  postRoleMenu,
   postRules,
   permissionReport,
   runCli,
@@ -167,15 +168,16 @@ async function main() {
       }
     }
 
-    // 4. Rules + role picker message in #start-here
+    // 4. Rules + role buttons in #read-this-first, and game role menus in #pick-your-roles
     let rulesResult;
+    let roleMenuResult;
     if (!canView || !canSend) {
-      rulesResult = {
-        status: 'blocked',
-        reason: `Missing ${!canView ? 'View Channels' : 'Send Messages'}.`,
-      };
+      const reason = `Missing ${!canView ? 'View Channels' : 'Send Messages'}.`;
+      rulesResult = { status: 'blocked', reason };
+      roleMenuResult = { status: 'blocked', reason };
     } else {
       rulesResult = await postRules(guild);
+      roleMenuResult = await postRoleMenu(guild);
     }
 
     // Summary
@@ -195,7 +197,16 @@ async function main() {
     } else if (rulesResult.status === 'exists') {
       console.log(`Rules and role menu: already posted in #${rulesResult.channel.name}. Nothing new posted.`);
     } else {
-      console.log(`Rules and role menu: NOT posted. ${rulesResult.reason}`);
+      console.log(`Rules and role buttons: NOT posted. ${rulesResult.reason}`);
+    }
+    if (roleMenuResult.status === 'posted') {
+      console.log(
+        `Game role menu: posted in #${roleMenuResult.channel.name}${roleMenuResult.plain ? ' as plain text (missing Embed Links)' : ''}.`,
+      );
+    } else if (roleMenuResult.status === 'exists') {
+      console.log(`Game role menu: already posted in #${roleMenuResult.channel.name}. Nothing new posted.`);
+    } else {
+      console.log(`Game role menu: NOT posted. ${roleMenuResult.reason}`);
     }
     if (duplicates.length) {
       console.log('Duplicate matches left untouched (check and remove or merge them by hand if you want):');
