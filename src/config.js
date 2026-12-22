@@ -1,5 +1,5 @@
-// Room 0 bot configuration.
-// Small changes (channel names, roles, messages) only need edits in this file.
+// Room 0 bot configuration, matched to the live Room 0 server style.
+// Text channels: lowercase and hyphenated. Categories: emoji + CAPS name. Voice: speaker emoji + CAPS name.
 
 export const GUILD_ID = '1549936820513538130';
 
@@ -20,113 +20,95 @@ export const INVITE_PERMISSIONS = Object.values(PERMISSION_BITS)
 export const inviteUrl = (clientId = 'YOUR_CLIENT_ID') =>
   `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=${INVITE_PERMISSIONS}&scope=bot`;
 
-// Categories, top to bottom. If a category with the same name already exists, it is reused.
+// Categories used by the plan, top to bottom.
+// Existing categories with the same name are reused. No other category is touched.
 export const CATEGORIES = [
-  { key: 'start', name: 'START HERE' },
-  { key: 'intro', name: 'INTRODUCTIONS' },
-  { key: 'hangout', name: 'HANGOUT' },
-  { key: 'voice', name: 'VOICE' },
+  { key: 'room0', name: '🚪 ROOM 0' },
+  { key: 'noticeboard', name: '📌 THE NOTICEBOARD' },
+  { key: 'voice', name: '🔊 THE LATE SHIFT' },
 ];
 
-// Channels, in order inside each category.
-// aliases: other names the setup script accepts when it looks for an existing channel to move
+// Channels setup adds or reuses, in order inside each category.
+// aliases: names setup accepts when it looks for an existing channel to reuse or move
 // instead of creating a duplicate. Existing channels are never renamed or deleted.
+// readOnly: new channel denies Send Messages for @everyone (like #read-this-first).
+//
+// Room 0 already covers some hangout needs with its own themed channels, so these are
+// NOT created again: introductions (#introductions, #who-are-you, #new-faces, #roll-call),
+// general chat (#room-0, #say-something, #whatever), media (#clips, #videos, #memes,
+// #pictures), off-topic (#random, #whatever), gaming text (#gaming, #game-night,
+// #looking-for-players). They are kept as they are.
 export const CHANNELS = [
   {
     name: 'start-here',
     type: 'text',
-    category: 'start',
-    aliases: ['rules', 'welcome', 'read-me', 'readme', 'start'],
+    category: 'room0',
+    // Reuses the existing read-only #read-this-first as the start-here channel.
+    aliases: ['read-this-first', 'rules', 'welcome', 'read-me'],
     topic: 'Read the rules and pick your roles.',
   },
   {
     name: 'announcements',
     type: 'text',
-    category: 'start',
+    category: 'noticeboard',
     aliases: ['announcement', 'news', 'updates'],
     topic: 'Server news and events.',
-  },
-  {
-    name: 'introductions',
-    type: 'text',
-    category: 'intro',
-    aliases: ['introduce-yourself', 'intro', 'intros', 'hello'],
-    topic: 'Say hi and tell us a little about yourself.',
-  },
-  {
-    name: 'general',
-    type: 'text',
-    category: 'hangout',
-    aliases: ['general-chat', 'chat'],
-    topic: 'The main hangout chat.',
-  },
-  {
-    name: 'media',
-    type: 'text',
-    category: 'hangout',
-    aliases: ['clips', 'media-clips', 'pictures', 'memes', 'art'],
-    topic: 'Share clips, pictures and other media.',
-  },
-  {
-    name: 'off-topic',
-    type: 'text',
-    category: 'hangout',
-    aliases: ['offtopic', 'late-night', 'latenight', 'random'],
-    topic: 'Random talk and late-night chats.',
+    readOnly: true,
   },
   {
     name: 'suggestions',
     type: 'text',
-    category: 'hangout',
+    category: 'noticeboard',
     aliases: ['suggestion', 'ideas', 'feedback'],
     topic: 'Ideas for the server. We read them all.',
   },
   {
     name: 'showcase',
     type: 'text',
-    category: 'hangout',
-    aliases: ['projects', 'creations', 'show-your-work', 'work'],
+    category: 'noticeboard',
+    aliases: ['show-and-tell', 'show-your-work'],
     topic: 'Show your projects, art, setups and wins.',
   },
   {
-    name: 'Hangout Lounge',
+    name: '🔊 HANGOUT LOUNGE',
     type: 'voice',
     category: 'voice',
-    aliases: ['hangout-lounge', 'lounge', 'hangout', 'chill', 'general-voice'],
+    aliases: ['hangout lounge', 'hangout-lounge', 'hangout', 'lounge'],
     topic: null,
   },
   {
-    name: 'Gaming',
+    name: '🔊 GAMING',
     type: 'voice',
     category: 'voice',
-    aliases: ['game-night', 'games', 'game'],
+    aliases: ['gaming', 'game-night', 'games'],
     topic: null,
   },
   {
-    name: 'Music Listening',
+    name: '🔊 MUSIC LISTENING',
     type: 'voice',
     category: 'voice',
-    aliases: ['music-listening', 'music', 'listening', 'listening-party'],
+    aliases: ['music listening', 'music-listening', 'listening', 'music'],
     topic: null,
   },
   {
-    name: 'Create-a-Room',
+    name: '🔊 CREATE-A-ROOM',
     type: 'voice',
     category: 'voice',
-    aliases: ['create-a-room', 'closet', 'create-room', 'temp-room', 'make-a-room'],
+    aliases: ['create-a-room', 'closet', 'create-room', 'temp-room'],
     topic: null,
   },
 ];
 
-// Self-assign roles. kind: 'ping' = get pinged for events, 'color' = pick one name color.
+// Self-assign roles, named in the server style (emoji + CAPS).
+// kind: 'ping' = get pinged for events, 'color' = pick one name color.
 export const ROLES = [
-  { name: 'Game Nights', kind: 'ping', description: 'Get pinged for game nights.' },
-  { name: 'Music', kind: 'ping', description: 'Get pinged for music listening and music drops.' },
-  { name: 'Late Night', kind: 'ping', description: 'Get pinged for late-night hangs.' },
-  { name: 'Rose', kind: 'color', color: '#E8739A', description: 'Rose name color.' },
-  { name: 'Sky', kind: 'color', color: '#6BB8E8', description: 'Sky name color.' },
-  { name: 'Mint', kind: 'color', color: '#6FD6A8', description: 'Mint name color.' },
-  { name: 'Sunny', kind: 'color', color: '#F2C14E', description: 'Sunny name color.' },
+  { name: '🎮 GAME NIGHTS', kind: 'ping', description: 'Get pinged for game nights.' },
+  { name: '🎵 MUSIC', kind: 'ping', description: 'Get pinged for music listening and music drops.' },
+  { name: '🌙 LATE NIGHT', kind: 'ping', description: 'Get pinged for late-night hangs.' },
+  { name: '🌹 ROSE', kind: 'color', color: '#E8739A', description: 'Rose name color.' },
+  { name: '☁️ SKY', kind: 'color', color: '#6BB8E8', description: 'Sky name color.' },
+  { name: '🌿 MINT', kind: 'color', color: '#6FD6A8', description: 'Mint name color.' },
+  { name: '☀️ SUNNY', kind: 'color', color: '#F2C14E', description: 'Sunny name color.' },
 ];
 
 export const RULES = {
@@ -136,7 +118,7 @@ export const RULES = {
     'Be kind. No harassment, hate, or personal attacks.',
     'Keep it safe for work. No NSFW content.',
     'No spam, self-promo, or unsolicited DMs. Share your work in #showcase.',
-    'Use the right channel. Keep spoilers and loud topics out of #general.',
+    'Use the right channel. Keep spoilers and loud topics out of #room-0 and #say-something.',
     'No doxxing. Do not share other people’s private info or photos.',
     'Listen to the mods. If something feels off, ping an admin.',
   ],
@@ -149,7 +131,7 @@ export const ROLE_MENU = {
   colorHint: 'Pick one name color. Click another color button to switch.',
 };
 
-// Starter messages for `npm run post`. channel = planned channel name from CHANNELS above.
+// Starter messages for `npm run post`. channel = channel name (or plan alias) to post in.
 export const POSTS = {
   intro: {
     channel: 'introductions',
@@ -167,13 +149,13 @@ export const POSTS = {
     body: 'What would make Room 0 better?\n\nPost one idea per message. Say what it is and why it helps. We read them all.',
   },
   media: {
-    channel: 'media',
-    title: 'Media and clips',
-    body: 'Share clips, pictures, memes, and music finds here.\n\nKeep it safe for work. Add a note if a clip is loud.',
+    channel: 'clips',
+    title: 'Clips and media',
+    body: 'Share clips and videos here.\n\nKeep it safe for work. Add a note if a clip is loud.',
   },
   'off-topic': {
-    channel: 'off-topic',
-    title: 'Off-topic and late night',
-    body: 'Random thoughts, late-night chats, and anything that does not fit elsewhere.\n\nBe kind. Keep it chill.',
+    channel: 'random',
+    title: 'Random and late night',
+    body: 'Post random thoughts and late-night talk here.\n\nBe kind. Keep it chill.',
   },
 };
