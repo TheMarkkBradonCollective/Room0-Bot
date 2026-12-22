@@ -11,6 +11,7 @@ import {
   fetchRoom0Guild,
   findExistingChannel,
   findRole,
+  groupRoleChunks,
   normalize,
   requireToken,
   resolveChannel,
@@ -146,9 +147,11 @@ async function handleGameSelect(interaction) {
     return;
   }
 
-  const groupKey = interaction.customId.slice('games:'.length);
+  // Custom id: games:<groupKey> or games:<groupKey>:<chunkIndex> when a group has over 25 roles.
+  const [groupKey, chunkPart] = interaction.customId.slice('games:'.length).split(':');
+  const chunkIndex = Number.parseInt(chunkPart ?? '0', 10) || 0;
   const group = ROLE_GROUPS.find((g) => g.key === groupKey);
-  const defs = ROLES.filter((r) => r.kind === 'group' && r.group === groupKey);
+  const defs = groupRoleChunks(groupKey)[chunkIndex] ?? [];
   if (!group || defs.length === 0) {
     await reply('That role group is no longer available.');
     return;
@@ -176,8 +179,8 @@ async function handleGameSelect(interaction) {
     const names = defs.filter((d) => selected.has(normalize(d.name))).map((d) => d.name);
     await reply(
       names.length
-        ? `Saved your ${group.label.toLowerCase()} roles: ${names.join(', ')}.`
-        : `Cleared your ${group.label.toLowerCase()} roles.`,
+        ? `Saved your ${group.label} roles: ${names.join(', ')}.`
+        : `Cleared your ${group.label} roles.`,
     );
   } catch (error) {
     console.error(`Game role menu failed for ${interaction.user.tag}:`, error.message);
