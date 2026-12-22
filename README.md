@@ -1,161 +1,93 @@
 # Room 0 Bot
 
-A small, standalone Discord bot for the **Room 0** server (guild id `1549936820513538130`).
-It audits the server, decorates channel names, sets the hangout up, posts friendly messages, runs the role menus, and makes temporary voice rooms (join-to-create).
+A small Discord bot for the Room 0 server. It checks and decorates the server, sets up hangout channels and roles, posts the rules and menus, and stays online for role buttons, game role menus, join-to-create voice rooms and welcome / goodbye messages.
 
-Built with [discord.js](https://discord.js.org/) v14. No database.
+Guild id: `1549936820513538130`. Default prefix: none. It only uses slash-free buttons and select menus, so no commands need to be registered.
 
-Privileged intents (both in the Developer Portal, **Bot → Privileged Gateway Intents**):
-
-- **Server Members Intent**: needed for welcome (join) and goodbye (leave) messages. The bot asks for it only when it is ON in the portal, so it still starts when it is off, and prints a warning.
-- **Message Content Intent**: needed only for `npm run replace-owner` (reading the owner's plain messages). Other commands work without it.
-
-## What the bot does
-
-- **Audit** (`npm run audit`): read-only report of categories, channels, roles, key settings and what is missing.
-- **Decorate** (`npm run decorate`): renames channels in the Friendr style (`✿・name` for text, `🔊・NAME` for voice rooms that already have the speaker emoji). Safe to run again. Never touches `#read-this-first` or `announcements`.
-- **Setup** (`npm run setup`): reuses what exists and adds only what is missing. Never deletes or renames channels or roles. Moves matching channels into the right category if needed. Updates the game role menus in place.
-- **Post** (`npm run post -- <key>`): starter messages. Skips messages that are already there.
-- **Community** (`npm run community`): sets the Community rules channel to `#read-this-first`, the updates channel to `#announcements`, moves `#rules` and `#moderator-only` into `📌 THE NOTICEBOARD` and `🔒 THE BACKROOM`, and turns the welcome screen on. Never deletes.
-- **Replace owner messages** (`npm run replace-owner`): posts a bot embed with the owner's own words in the same channel, checks the embed, then deletes his old plain message. Needs the Message Content Intent. Never touches other members.
-- **Start** (`npm run start`): keeps the bot online for the role buttons, the game role menus, join-to-create rooms, and welcome/goodbye messages.
-
-### Live layout
-
-| Category | Channels |
-| --- | --- |
-| `🚪 ROOM 0` | `you-found-it`, `read-this-first` (rules + ping/color role buttons, read-only), `✿・room-0`, `✿・whatever`, `✿・random`, `✿・say-something` |
-| `🕳️ THE HALLWAY` | `room-1`, `room-2`, `wrong-room`, `the-door` |
-| `📼 THE ARCHIVE` | `✿・memes`, `✿・pictures`, `✿・music`, `✿・videos`, `things-i-found`, `internet-trash` |
-| `👥 PEOPLE` | `✿・introductions`, `who-are-you`, `roll-call`, `new-faces` |
-| `🎮 PLAYROOM` | `✿・gaming`, `✿・clips`, `✿・looking-for-players`, `✿・game-night` |
-| `🔊 THE LATE SHIFT` | `✿・create-a-room` (join-to-create hub, top), `🔊・ROOM 0`, `🔊・LATE NIGHT`, `🔊・2 AM`, `🔊・AFTER HOURS`, `🔊・THE QUIET ROOM`, `🔊・BACKGROUND NOISE`, `🔊・THE VOID`, `🔊・HANGOUT LOUNGE`, `🔊・GAMING`, `🔊・MUSIC LISTENING` |
-| `🔒 THE BACKROOM` | `nothing-is-here`, `you-werent-supposed-to-see-this`, `404`, `do-not-open`, `someone-was-here`, `moderator-only` (private, moved here by `npm run community`) |
-| `📌 THE NOTICEBOARD` | `announcements` (read-only, updates channel), `✿・suggestions`, `✿・showcase`, `✿・pick-your-roles`, `rules` (owner-made extra rules channel, moved here by `npm run community`) |
-| `🛠️ THE WORKBENCH` | `✿・dev-log`, `✿・help` |
-
-### Roles
-
-- **Ping roles** (buttons in `#read-this-first`): 🎮 GAME NIGHTS, 🎵 MUSIC, 🌙 LATE NIGHT
-- **Color roles** (buttons in `#read-this-first`, one at a time): 🌹 ROSE, ☁️ SKY, 🌿 MINT, ☀️ SUNNY
-- **Game roles** (select menus in `#✿・pick-your-roles`, pick as many as you like per group; 58 roles in 9 groups, shown as 2 messages because Discord allows 5 menus per message):
-  - Shooter (18): 🔫 VALORANT, 🪂 FORTNITE, 🎖️ CALL OF DUTY, 📱 CALL OF DUTY: MOBILE, 🏹 APEX LEGENDS, 💣 CS2, 🔥 OVERWATCH 2, 🦸 MARVEL RIVALS, 🚨 READY OR NOT, 🎯 RAINBOW SIX SIEGE, 🪖 BATTLEFIELD, 💍 HALO, 💀 HELLDIVERS 2, 🎒 ESCAPE FROM TARKOV, 🚁 DESTINY 2, 🛩️ WAR THUNDER, 🛞 WORLD OF TANKS, ⚓ WORLD OF WARSHIPS
-  - Racing and driving (8): ⚽ ROCKET LEAGUE, 🏎️ ASSETTO CORSA, 💥 BEAMNG.DRIVE, 🚛 EURO TRUCK SIMULATOR, 🏁 FORZA, 🏆 GRAN TURISMO, ⌚ IRACING, 🍄 MARIO KART
-  - Sandbox and building (5): ⛏️ MINECRAFT, 🧱 ROBLOX, 💎 TERRARIA, 🌱 STARDEW VALLEY, 🔧 GARRY'S MOD
-  - Survival and horror (7): 🔪 DEAD BY DAYLIGHT, 🦖 PALWORLD, 🪓 RUST, 🏴‍☠️ SEA OF THIEVES, 👻 PHASMOPHOBIA, 🤖 R.E.P.O., 💼 LETHAL COMPANY
-  - Strategy and sims (4): 🏙️ CITIES: SKYLINES, 🌆 CITIES: SKYLINES II, 🏭 SATISFACTORY, 🚜 FARMING SIMULATOR
-  - GTA and FiveM (3): 🚗 GTA V / FIVEM, 🚓 FIVEM ROLEPLAY, 🛠️ FIVEM SERVER / DEV
-  - MOBA and MMO (5): ⚔️ LEAGUE OF LEGENDS, 🗡️ DOTA 2, 🐉 WORLD OF WARCRAFT, 🔮 FINAL FANTASY XIV, 🗿 PATH OF EXILE 2
-  - Party and fighting (6): 👽 AMONG US, 🧗 PEAK, 👊 SUPER SMASH BROS, 🥋 TEKKEN, 🥊 STREET FIGHTER, 🃏 BALATRO
-  - Other (2): 🎬 CREATOR / STREAMER, ⚡ POKÉMON
-
-  `npm run setup` creates missing roles and updates the menu in place. A group with more than 25 roles is split into more select menus (Discord's limit is 25 options per menu and 5 menus per message).
-
-### Welcome and goodbye messages
-
-When a member joins, the bot posts a welcome embed with their mention, their avatar and a pointer to `#read-this-first` and `✿・introductions`. When a member leaves, it posts a short goodbye embed with their username. Both go to `✿・room-0` and use the Room 0 rose colour and divider. The text lives in `GREETINGS` in `src/config.js`. The join message only mentions the new member (no server-wide pings).
-
-This needs the **Server Members Intent** ON in the Developer Portal and `npm run start` running.
-
-### Join-to-create
-
-Join `✿・create-a-room`. The bot makes a room named `✿・<your name>'s room`, moves you in, and deletes the room when it is empty. If you already have a room, joining the hub moves you back into it. Empty temporary rooms are also cleaned up when the bot starts. This needs `npm run start` running.
-
-### Starter posts
-
-`npm run post -- all` posts: rules + role buttons (`#read-this-first`), game role menu (`#✿・pick-your-roles`), intro (`#✿・introductions`), showcase (`#✿・showcase`), suggestions (`#✿・suggestions`), media (`#✿・clips`), off-topic (`#✿・random`), dev-log (`#✿・dev-log`), help (`#✿・help`).
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `src/config.js` | Guild id, categories, channels, roles, role groups, rules, starter posts, rename list |
-| `src/audit.js` | Read-only server audit |
-| `src/decorate.js` | Friendr-style channel decoration and hub position |
-| `src/setup.js` | Creates and moves things, posts the rules and role menus |
-| `src/post.js` | Posts starter messages |
-| `src/community.js` | Community rules/updates channels, category moves, welcome screen |
-| `src/replace-owner.js` | Replaces the owner's plain messages with bot embeds (needs Message Content Intent) |
-| `src/index.js` | Stays online: role buttons, game select menus, join-to-create, welcome/goodbye |
-| `src/plan.js` | Prints the plan offline (no token needed) |
-| `src/lib.js` | Shared helpers |
-
-## Setup steps
-
-### 1. Install Node.js 22.9 or newer
+## Quick start
 
 ```bash
-node -v
 npm install
+# put the bot token in .env (DISCORD_BOT_TOKEN=...) or in project secrets
+npm run audit     # check the server, never changes anything
+npm run setup     # add or reuse categories, channels, roles, rules, role messages
+npm run start     # keep the bot online (menus, buttons, voice rooms, welcome)
 ```
 
-### 2. Make the Room 0 bot in the Discord Developer Portal
+## Page order (`CHANNEL_ORDER` in `src/config.js`)
 
-1. Open <https://discord.com/developers/applications> and sign in.
-2. Click **New Application**. Name it `Room 0 Bot` and click **Create**.
-3. Open **Bot**. Click **Reset Token** and copy the token.
-4. Under **Privileged Gateway Intents**, turn on **Server Members Intent** (for welcome and goodbye messages) and **Message Content Intent** (only for `npm run replace-owner`). Click **Save Changes**. If Server Members Intent is off, the bot still starts and prints a warning; welcome and goodbye messages stay paused.
-5. Copy the **Application ID** from **General Information**.
+`npm run order` (or `npm run layout`) moves categories and key channels into this order. Nothing is renamed, created or deleted.
 
-### 3. Put the token in the right place
+| Pos | Category | Channels (order inside) |
+| --- | --- | --- |
+| 0 | 🚪 ROOM 0 | read-this-first, you-found-it, ✿・room-0, ✿・whatever, ✿・random, ✿・say-something |
+| 1 | 📌 THE NOTICEBOARD | announcements, ✿・suggestions, ✿・showcase, ✿・pick-your-roles, rules |
+| 2 | 👥 PEOPLE | owner channels, unchanged |
+| 3 | 🕳️ THE HALLWAY | owner channels, unchanged |
+| 4 | 📼 THE ARCHIVE | owner channels, unchanged |
+| 5 | 🎮 PLAYROOM | owner channels, unchanged |
+| 6 | 🔊 THE LATE SHIFT | ✿・create-a-room first, then the voice rooms |
+| 7 | 🛠️ THE WORKBENCH | ✿・dev-log, ✿・help |
+| 8 | 🔒 THE BACKROOM | moderator-only, unchanged, last |
 
-- **On your computer:** copy `.env.example` to `.env` and set `DISCORD_BOT_TOKEN=...`
-- **In Freebuff:** **Settings → Project settings → Secrets**, add `DISCORD_BOT_TOKEN`.
-- **On a host:** add an environment variable `DISCORD_BOT_TOKEN`.
+`#rules` is an empty duplicate Discord made. The real rules live in `#read-this-first` (it is the server rules channel). Ask the owner whether to delete `#rules` or make it the real rules channel.
 
-Never commit `.env`, paste the token in chat, or share it. If it leaks, click **Reset Token**.
+## Role menus
 
-### 4. Invite the bot to Room 0
+- `#read-this-first` holds two bot messages: the rules embed first, then the role picker (the 3 ping buttons and the 4 colour buttons).
+- Ping roles: click to add, click again to remove.
+- Colour roles: one at a time. Click another colour button to switch.
+- Game roles: `#✿・pick-your-roles` holds two menu messages (5 group menus on page 1, 4 group menus and a button on page 2).
+- Every group menu is a multi-select string select: min values 0, max values = number of options, required false. Selecting adds those roles at once, deselecting removes them.
+- A shared menu is the same for everyone, so it cannot show one member's roles as defaults. For per-member defaults, press **Load my current picks** on page 2. It opens a private copy of both pages with the member's current roles already selected.
+- 58 game roles in 9 groups: shooter 18, racing 8, sandbox 5, survival 7, strategy 4, gta 3, moba 5, party 6, other 2.
 
-Replace `YOUR_CLIENT_ID` with your Application ID:
+## Embeds and layout
 
-```
-https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=268520464&scope=bot
-```
+`npm run layout` does the whole look in one pass:
 
-Permissions: View Channels, Manage Channels, Manage Roles, Send Messages, Read Message History, Embed Links. For join-to-create the bot also needs Connect and Move Members (the `Room 0` bot role has Administrator, so this is covered).
+1. Cleans the owner embeds in `#you-found-it` and `#✿・room-0`: one divider line at the top, no `✦`, owner's words unchanged.
+2. Puts the clean rules embed at the top of `#read-this-first` and the role picker under it.
+3. Updates the game role menus in `#✿・pick-your-roles` in place.
+4. Applies `CHANNEL_ORDER` and prints the new order.
 
-Keep the bot role **above** the self-assign roles in **Server Settings → Roles**.
+Rules embed: title `Read this first`, one divider, the owner's rule lines as he wrote them, footer `Room 0 · rules`, no buttons. The old duplicated heading and stray `✦` are gone.
 
-### 5. Run
-
-```bash
-npm run audit      # read-only report
-npm run decorate   # Friendr-style channel names (safe to re-run)
-npm run setup      # add missing channels and roles, post the menus
-npm run post -- all
-npm run community  # Community rules/updates channels, category moves, welcome screen
-npm run replace-owner  # owner plain messages -> bot embeds (needs Message Content Intent)
-npm run start      # keep online for role buttons, menus, temp rooms, welcome/goodbye
-```
+One bot embed per channel. Starter prompts (`npm run post`) live in introductions, showcase, suggestions, clips, random, dev-log and help, in the channel named in `POSTS` (`src/config.js`).
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `npm run audit` | Lists categories, channels, roles, key settings, and what is missing. Changes nothing. |
-| `npm run decorate` | Applies the Friendr-style prefix and separator. Skips names already done. Never renames `#read-this-first` or `announcements`. |
-| `npm run setup` | Creates missing categories, channels and roles. Posts the rules buttons and creates or updates the game role menus in place. |
-| `npm run post -- <key> [--force]` | Keys: `rules`, `roles`, `intro`, `showcase`, `suggestions`, `media`, `off-topic`, `dev-log`, `help`, `all`. |
-| `npm run community` | Sets rules channel `#read-this-first`, updates channel `#announcements`, moves `#rules` and `#moderator-only` to their categories, turns the welcome screen on. |
-| `npm run replace-owner` | Replaces the owner's plain info messages with bot embeds, then deletes the old ones. Only the owner's messages. Needs Message Content Intent. |
-| `npm run start` | Keeps the bot online for role buttons, game menus, join-to-create rooms, welcome and goodbye messages. |
-| `npm run plan` | Prints the offline plan. |
-| `npm run check` | Syntax check and offline plan. |
+| `npm run audit` | Read-only check: rules channel, updates channel, welcome screen, categories, channels and bot permissions. |
+| `npm run setup` | Creates or reuses categories, channels and self-assign roles. Updates the game role menus in place. Posts or updates the rules and role picker in `#read-this-first`. Safe to run again. |
+| `npm run decorate` | Friendr-style names: `✿・name` for text channels and `✿・create-a-room` for the hub. |
+| `npm run post -- <key>` | Posts a starter message. Keys: rules, roles, intro, showcase, suggestions, media, off-topic, dev-log, help, all. Add `--force` to post again. |
+| `npm run community` | Sets the rules channel, updates channel and welcome screen. |
+| `npm run replace-owner` | Replaces the owner's plain messages with bot embeds in the same channel. |
+| `npm run order` | Applies `CHANNEL_ORDER` only. |
+| `npm run layout` | Owner embeds, rules and picker, game role menus and channel order in one pass. |
+| `npm run plan` | Prints the setup plan without contacting Discord. |
+| `npm run check` | Syntax check of every source file plus `npm run plan`. |
+| `npm run start` | Starts the bot. Keep it running. |
 
-## If a permission is missing
+## Files
 
-`npm run audit` and `npm run setup` print the exact missing permission: **Manage Channels**, **Manage Roles**, **Send Messages**, or **View Channels**.
+| File | Role |
+| --- | --- |
+| `src/config.js` | Guild id, channel plan, roles, rules, menu text, posts, renames, theme, `CHANNEL_ORDER`, greetings. |
+| `src/lib.js` | Discord helpers, lookups, embed and menu builders, posting helpers. |
+| `src/order.js` | `applyChannelOrder`, `printOrder` (CLI for `npm run order`). |
+| `src/layout.js` | Full layout pass (CLI for `npm run layout`). |
+| `src/index.js` | The running bot: role buttons, game role menus, "load my current picks" button, join-to-create, welcome and goodbye. |
+| `src/audit.js` | Read-only server audit. |
+| `src/setup.js` | Adds or reuses categories, channels, roles and posts the rules and menus. |
+| `src/decorate.js` | Renames channels to the Room 0 style. |
+| `src/post.js` | Posts starter prompts. |
+| `src/community.js` | Community settings (rules channel, updates channel, welcome screen). |
+| `src/replace-owner.js` | Replaces the owner's plain messages with bot embeds. |
+| `src/plan.js` | Prints the setup plan. |
 
-- Missing **Manage Channels**: setup cannot create or move channels, and join-to-create cannot make rooms.
-- Missing **Manage Roles**: setup cannot create the roles, and menus cannot assign them.
-- Missing **Send Messages**: setup cannot post the menus.
-- Missing **Read Message History**: setup cannot check for an old post, so it may post again.
-- Missing **Embed Links**: menus are posted as plain text instead of an embed.
+## Welcome and goodbye
 
-## Do these by hand
-
-1. **Developer Portal intents:** <https://discord.com/developers/applications> → Room 0 → **Bot** → **Privileged Gateway Intents** → turn on **Server Members Intent** and **Message Content Intent** → **Save Changes**. Restart the bot after.
-2. **Community feature:** Server Settings → **Enable Community** is already on. `npm run community` sets the rules channel, updates channel and welcome screen. If Discord refuses a setting, the script prints the exact step.
-3. **Keep the bot online:** run `npm run start` on a host that stays on. The bot shows offline in Discord when it is not running, and role menus, join-to-create and welcome/goodbye messages need it online.
-4. **Test a join and a leave:** use a second account to join the server, then leave it. The welcome embed should appear in `✿・room-0` on join, and the goodbye embed on leave. Do not use a bot account for the test: bots do not fire these events the same way.
+The bot posts a welcome embed in `#room-0` when a member joins and a goodbye embed when a member leaves. It needs the Server Members Intent turned on in the Developer Portal. The join message mentions only the new member.
