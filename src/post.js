@@ -32,11 +32,11 @@ async function postOne(guild, key, { force = false } = {}) {
   }
 
   if (key === 'roles') {
-    const result = await postRoleMenu(guild, { force });
+    const result = await postRoleMenu(guild);
     if (result.status === 'posted') {
-      console.log(`#${result.channel.name}: posted the game role menu.`);
-    } else if (result.status === 'exists') {
-      console.log(`#${result.channel.name}: the game role menu is already there. Use --force to post it again.`);
+      console.log(`#${result.channel.name}: posted the game role menu (${result.pages} message${result.pages === 1 ? '' : 's'}).`);
+    } else if (result.status === 'updated') {
+      console.log(`#${result.channel.name}: updated the game role menu (${result.pages} message${result.pages === 1 ? '' : 's'}).`);
     } else {
       console.log(`roles: NOT posted. ${result.reason}`);
       process.exitCode = 1;
