@@ -21,9 +21,9 @@ async function postOne(guild, key, { force = false } = {}) {
   if (key === 'rules') {
     const result = await postRules(guild, { force });
     if (result.status === 'posted') {
-      console.log(`#${result.channel.name}: posted the rules and role menu message.`);
-    } else if (result.status === 'exists') {
-      console.log(`#${result.channel.name}: the rules and role menu message is already there. Use --force to post it again.`);
+      console.log(`#${result.channel.name}: posted the rules message and the role picker message.`);
+    } else if (result.status === 'updated') {
+      console.log(`#${result.channel.name}: updated the rules message and the role picker message.`);
     } else {
       console.log(`rules: NOT posted. ${result.reason}`);
       process.exitCode = 1;
