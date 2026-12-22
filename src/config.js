@@ -264,3 +264,58 @@ export const RENAMES = [
   ['🔊 MUSIC LISTENING', '🔊・MUSIC LISTENING', 'voice'],
   ['🔊 CREATE-A-ROOM', '✿・create-a-room', 'voice'],
 ];
+
+// ---------- Room 0 look: used by the owner embeds, welcome and goodbye ----------
+
+export const ROOM0_THEME = {
+  color: 0xe85d75,
+  divider: '✦ ┈┈┈┈┈┈┈┈┈┈┈┈┈┈ ✦',
+  footer: 'Room 0',
+};
+
+// Owner plain messages to replace with a bot embed (same channel, same words).
+// `npm run replace-owner` reads the owner's text, posts the embed, checks it,
+// then deletes the old plain message. Edit the titles here.
+export const OWNER_EMBEDS = [
+  { channel: 'you-found-it', title: 'You found it' },
+  { channel: 'read-this-first', title: 'Read this first' },
+  { channel: 'room-0', title: 'Room 0' },
+];
+
+// Join and goodbye messages. Edit the words here. The bot posts them in `channel`.
+// Placeholders: {mention} {username} {displayName} {server} {rulesChannel} {introChannel}
+// No server-wide pings: the join message only mentions the new member.
+export const GREETINGS = {
+  channel: 'room-0',
+  join: {
+    title: 'A new face in Room 0',
+    body: '{mention} just walked in. Welcome to Room 0!\n\nRead {rulesChannel} first (rules, role buttons and game menus), then say hi in {introChannel}.',
+    color: ROOM0_THEME.color,
+    footer: 'Room 0 · welcome',
+  },
+  leave: {
+    title: 'See you around',
+    body: '**{username}** left Room 0. Take care and come back any time.',
+    color: 0x6b7280,
+    footer: 'Room 0 · goodbye',
+  },
+};
+
+// Community settings (`npm run community`).
+export const COMMUNITY = {
+  rulesChannel: 'read-this-first',
+  updatesChannel: 'announcements',
+  // Uncategorized channels made by Discord's "create for me" flow: move them, do not delete.
+  channelMoves: [
+    { channel: 'rules', categoryName: '📌 THE NOTICEBOARD' },
+    { channel: 'moderator-only', categoryName: '🔒 THE BACKROOM' },
+  ],
+  welcomeScreen: {
+    description: 'Room 0 is a small, chill hangout. Come in, pick your roles and say hi.',
+    channels: [
+      { channel: 'read-this-first', description: 'Rules, role buttons and game menus', emoji: '🚪' },
+      { channel: 'introductions', description: 'Say hi to the room', emoji: '👋' },
+      { channel: 'room-0', description: 'General hangout chat', emoji: '💬' },
+    ],
+  },
+};
