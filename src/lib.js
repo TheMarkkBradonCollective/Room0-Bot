@@ -23,6 +23,8 @@ import {
 export const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 const RULES_MARKER = 'Room 0 · rules';
+export const ROLE_PICKER_MARKER = 'Room 0 · role picker';
+export const MY_PICKS_MARKER = 'Room 0 · my picks';
 export const ROLE_MENU_MARKER = 'Room 0 · roles';
 export const postMarker = (key) => `Room 0 · ${key}`;
 
@@ -74,9 +76,9 @@ export function createClient({ guildMembers = false } = {}) {
   return new Client({ intents });
 }
 
-// Text block with a decorative divider above and below (Room 0 look).
+// Text block with one clean divider line above the text (Room 0 look).
 export function withDivider(text) {
-  return `${ROOM0_THEME.divider}\n\n${text}\n\n${ROOM0_THEME.divider}`;
+  return `${ROOM0_THEME.divider}\n\n${text}`;
 }
 
 // Fill {name} placeholders in a config template. Unknown placeholders stay as they are.
@@ -225,16 +227,6 @@ export function permissionReport(guild) {
 
 // ---------- Message builders ----------
 
-function rulesLines() {
-  return [
-    RULES.intro,
-    '',
-    ...RULES.rules.map((rule, index) => `**${index + 1}.** ${rule}`),
-    '',
-    `*${RULES.closing}*`,
-  ].join('\n');
-}
-
 function rolePickerRows() {
   const rows = [];
   const groups = [
@@ -272,26 +264,36 @@ function roleMenuText() {
   ].join('\n');
 }
 
+// The rules message: one title, one divider, the owner's rule lines as he wrote them.
 export function buildRulesPayload() {
   const rules = new EmbedBuilder()
     .setTitle(RULES.title)
-    .setDescription(rulesLines())
-    .setColor(0x5865f2)
+    .setDescription(withDivider(RULES.body))
+    .setColor(ROOM0_THEME.color)
     .setFooter({ text: RULES_MARKER });
-
-  const roles = new EmbedBuilder()
-    .setTitle(ROLE_MENU.title)
-    .setDescription(roleMenuText().split('\n').slice(1).join('\n'))
-    .setColor(0x2b2d31);
-
-  return { embeds: [rules, roles], components: rolePickerRows() };
+  // components: [] clears old buttons if this message used to hold the role picker.
+  return { embeds: [rules], components: [] };
 }
 
 export function buildRulesPlainText() {
-  return `**${RULES.title}**\n${rulesLines()}\n\n**${ROLE_MENU.title}**\n${ROLE_MENU.hint}\n\n${roleMenuText()
-    .split('\n')
-    .slice(2)
-    .join('\n')}`;
+  return { content: `**${RULES.title}**\n${RULES.body}`, components: [] };
+}
+
+// Role picker message (ping roles + color roles), posted under the rules message.
+export function buildRolePickerPayload() {
+  const roles = new EmbedBuilder()
+    .setTitle(ROLE_MENU.pickerTitle)
+    .setDescription(roleMenuText().split('\n').slice(1).join('\n'))
+    .setColor(0x2b2d31)
+    .setFooter({ text: ROLE_PICKER_MARKER });
+  return { embeds: [roles], components: rolePickerRows() };
+}
+
+export function buildRolePickerPlainText() {
+  return {
+    content: `**${ROLE_MENU.pickerTitle}**\n${roleMenuText().split('\n').slice(1).join('\n')}`,
+    components: rolePickerRows(),
+  };
 }
 
 export function buildPostPayload(key) {
@@ -331,7 +333,23 @@ export function resolveChannel(guild, channelName) {
   return findExistingChannel(guild, def);
 }
 
-// Post (or find) the rules + role picker message in #start-here.
+// A bot message in #read-this-first that is the rules message or the role picker.
+// Includes the old combined message and the owner-embed message that used to sit there.
+function isRulesOrPickerMessage(message) {
+  const isRules = message.embeds.some(
+    (e) =>
+      hasMarker(e, RULES_MARKER) ||
+      (e.title === RULES.title && e.footer?.text === ROOM0_THEME.footer),
+  );
+  const isPicker =
+    message.components.length > 0 ||
+    message.embeds.some((e) => hasMarker(e, ROLE_PICKER_MARKER) || e.title === ROLE_MENU.pickerTitle);
+  return isRules || isPicker;
+}
+
+// Create or update the rules message and the role picker message in #read-this-first.
+// The rules message is always the first (oldest) of the two, so rules sit at the top.
+// Only edits or deletes the bot's own rules/picker messages.
 export async function postRules(guild, { force = false } = {}) {
   const channel = resolveChannel(guild, 'start-here');
   if (!channel) {
@@ -348,16 +366,40 @@ export async function postRules(guild, { force = false } = {}) {
     };
   }
 
-  if (!force && (await channelHasMarker(channel, RULES_MARKER))) {
-    return { status: 'exists', channel };
+  const canEmbed = perms.has(PermissionFlagsBits.EmbedLinks);
+  const rulesPayload = canEmbed ? buildRulesPayload() : buildRulesPlainText();
+  const pickerPayload = canEmbed ? buildRolePickerPayload() : buildRolePickerPlainText();
+
+  let containers = [];
+  try {
+    const messages = await channel.messages.fetch({ limit: 50 });
+    containers = [...messages.values()]
+      .filter((m) => m.author?.id === channel.client.user?.id && isRulesOrPickerMessage(m))
+      .sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+  } catch {
+    // Missing Read Message History: post a fresh pair.
   }
 
-  const canEmbed = perms.has(PermissionFlagsBits.EmbedLinks);
-  const payload = canEmbed
-    ? buildRulesPayload()
-    : { content: buildRulesPlainText(), components: rolePickerRows() };
-  await channel.send(payload);
-  return { status: 'posted', channel, plain: !canEmbed };
+  if (force) {
+    for (const m of containers) await m.delete().catch(() => {});
+    containers = [];
+  }
+
+  if (containers.length === 0) {
+    await channel.send(rulesPayload);
+    await channel.send(pickerPayload);
+    return { status: 'posted', channel, plain: !canEmbed };
+  }
+
+  // Oldest container shows the rules; the next one shows the role picker.
+  await containers[0].edit(rulesPayload);
+  if (containers.length >= 2) {
+    await containers[1].edit(pickerPayload);
+    for (const extra of containers.slice(2)) await extra.delete().catch(() => {});
+  } else {
+    await channel.send(pickerPayload);
+  }
+  return { status: 'updated', channel, plain: !canEmbed };
 }
 
 // ---------- Game role menu (#pick-your-roles) ----------
@@ -392,7 +434,9 @@ function gameRoleMenuEntries() {
   return entries;
 }
 
-function entryRow(entry) {
+// One select menu per group chunk. Multi-select: min 0, max = number of options (optional).
+// With `member`, the member's current roles in this chunk are the defaults.
+function entryRow(entry, member = null) {
   const { group, chunkIndex, chunkCount, roles } = entry;
   const suffix = chunkCount > 1 ? ` (${chunkIndex + 1}/${chunkCount})` : '';
   const menu = new StringSelectMenuBuilder()
@@ -400,8 +444,26 @@ function entryRow(entry) {
     .setPlaceholder(`Pick your roles: ${group.label}${suffix}`)
     .setMinValues(0)
     .setMaxValues(Math.max(roles.length, 1))
-    .addOptions(roles.map((role) => ({ label: role.name, value: normalize(role.name) })));
+    .addOptions(
+      roles.map((role) => {
+        const option = { label: role.name, value: normalize(role.name) };
+        if (member) {
+          const discordRole = findRole(member.guild, role);
+          if (discordRole && member.roles.cache.has(discordRole.id)) option.default = true;
+        }
+        return option;
+      }),
+    );
   return new ActionRowBuilder().addComponents(menu);
+}
+
+function myPicksButtonRow() {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId('myroles:open')
+      .setLabel(ROLE_MENU.myPicksButton)
+      .setStyle(ButtonStyle.Secondary),
+  );
 }
 
 // Rows and text grouped into pages of at most 5 rows (one Discord message per page).
@@ -414,9 +476,16 @@ function gameRoleMenuPages() {
   return pages;
 }
 
-function pageText(entries, pageIndex, pageCount) {
-  const lines = [ROLE_MENU.gameHint];
-  if (pageCount > 1) lines.push('', `Menus ${pageIndex + 1} of ${pageCount}. Scroll down for the rest.`);
+function pageText(entries, pageIndex, pageCount, personal = false) {
+  const lines = [personal ? ROLE_MENU.myPicksHint : ROLE_MENU.gameHint];
+  if (pageCount > 1) {
+    lines.push(
+      '',
+      personal
+        ? `Part ${pageIndex + 1} of ${pageCount}.`
+        : `Menus ${pageIndex + 1} of ${pageCount}. Scroll down for the rest.`,
+    );
+  }
   for (const entry of entries) {
     const suffix = entry.chunkCount > 1 ? ` (${entry.chunkIndex + 1}/${entry.chunkCount})` : '';
     lines.push('', `**${entry.group.label}${suffix}** (${entry.roles.length})`, entry.roles.map((role) => role.name).join(' · '));
@@ -428,23 +497,33 @@ function pageFooter(pageIndex, pageCount) {
   return pageCount > 1 ? `${ROLE_MENU_MARKER} (${pageIndex + 1}/${pageCount})` : ROLE_MENU_MARKER;
 }
 
-// Payload for every menu page. Today: 9 groups -> 2 messages (5 rows + 4 rows).
-// Every group stays in one select menu unless it has more than 25 roles.
-export function buildGameRoleMenuPayloads() {
+// Payload for every shared menu page. Today: 9 groups -> 2 messages (page 1: 5 menus;
+// page 2: 4 menus + the "load my current picks" button).
+// Pass `member` to build a private copy with that member's current roles as the defaults.
+export function buildGameRoleMenuPayloads({ member = null, includeButton = true } = {}) {
   const pages = gameRoleMenuPages();
-  return pages.map((entries, pageIndex) => ({
-    embeds: [
-      new EmbedBuilder()
-        .setTitle(pageIndex === 0 ? ROLE_MENU.gameTitle : `${ROLE_MENU.gameTitle} (${pageIndex + 1}/${pages.length})`)
-        .setDescription(pageText(entries, pageIndex, pages.length))
-        .setColor(0x5865f2)
-        .setFooter({ text: pageFooter(pageIndex, pages.length) }),
-    ],
-    components: entries.map(entryRow),
-  }));
+  return pages.map((entries, pageIndex) => {
+    const rows = entries.map((entry) => entryRow(entry, member));
+    if (!member && includeButton && pageIndex === pages.length - 1) rows.push(myPicksButtonRow());
+    const title = member
+      ? `${ROLE_MENU.myPicksTitle}${pages.length > 1 ? ` (${pageIndex + 1}/${pages.length})` : ''}`
+      : pageIndex === 0
+        ? ROLE_MENU.gameTitle
+        : `${ROLE_MENU.gameTitle} (${pageIndex + 1}/${pages.length})`;
+    return {
+      embeds: [
+        new EmbedBuilder()
+          .setTitle(title)
+          .setDescription(pageText(entries, pageIndex, pages.length, Boolean(member)))
+          .setColor(member ? ROOM0_THEME.color : 0x5865f2)
+          .setFooter({ text: member ? MY_PICKS_MARKER : pageFooter(pageIndex, pages.length) }),
+      ],
+      components: rows,
+    };
+  });
 }
 
-// Backwards helper: payload for the first menu message only.
+// Backwards helper: payload for the first shared menu message only.
 export function buildGameRoleMenuPayload() {
   return buildGameRoleMenuPayloads()[0];
 }
@@ -460,10 +539,14 @@ function plainPageText(entries) {
 
 function gameRoleMenuPlainPayloads() {
   const pages = gameRoleMenuPages();
-  return pages.map((entries, pageIndex) => ({
-    content: `**${ROLE_MENU.gameTitle}${pages.length > 1 ? ` (${pageIndex + 1}/${pages.length})` : ''}**\n${ROLE_MENU.gameHint}\n\n${plainPageText(entries)}`,
-    components: entries.map(entryRow),
-  }));
+  return pages.map((entries, pageIndex) => {
+    const rows = entries.map((entry) => entryRow(entry));
+    if (pageIndex === pages.length - 1) rows.push(myPicksButtonRow());
+    return {
+      content: `**${ROLE_MENU.gameTitle}${pages.length > 1 ? ` (${pageIndex + 1}/${pages.length})` : ''}**\n${ROLE_MENU.gameHint}\n\n${plainPageText(entries)}`,
+      components: rows,
+    };
+  });
 }
 
 // Create or update the game role menu in #pick-your-roles.
