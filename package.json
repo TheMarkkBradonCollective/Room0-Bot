@@ -18,8 +18,9 @@
     "order": "node --env-file-if-exists=.env src/order.js",
     "layout": "node --env-file-if-exists=.env src/layout.js",
     "gamepicker": "node --env-file-if-exists=.env src/gamepicker.js",
+    "profilepicker": "node --env-file-if-exists=.env src/profilepicker.js",
     "plan": "node src/plan.js",
-    "check": "node --check src/config.js && node --check src/lib.js && node --check src/audit.js && node --check src/setup.js && node --check src/decorate.js && node --check src/post.js && node --check src/community.js && node --check src/replace-owner.js && node --check src/order.js && node --check src/layout.js && node --check src/gamepicker.js && node --check src/index.js && node src/plan.js"
+    "check": "node --check src/config.js && node --check src/lib.js && node --check src/audit.js && node --check src/setup.js && node --check src/decorate.js && node --check src/post.js && node --check src/community.js && node --check src/replace-owner.js && node --check src/order.js && node --check src/layout.js && node --check src/gamepicker.js && node --check src/profilepicker.js && node --check src/reactionroles.js && node --check src/emoji.js && node --check src/index.js && node src/plan.js"
   },
   "dependencies": {
     "discord.js": "^14.16.3"
