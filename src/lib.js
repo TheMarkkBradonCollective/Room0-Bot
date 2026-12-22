@@ -7,12 +7,14 @@ import {
   EmbedBuilder,
   GatewayIntentBits,
   PermissionFlagsBits,
+  StringSelectMenuBuilder,
 } from 'discord.js';
 import {
   CHANNELS,
   GUILD_ID,
   POSTS,
   ROLES,
+  ROLE_GROUPS,
   ROLE_MENU,
   RULES,
 } from './config.js';
@@ -20,6 +22,7 @@ import {
 export const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 const RULES_MARKER = 'Room 0 · rules';
+export const ROLE_MENU_MARKER = 'Room 0 · roles';
 export const postMarker = (key) => `Room 0 · ${key}`;
 
 export function normalize(text) {
@@ -39,8 +42,9 @@ export function requireToken() {
 }
 
 export function createClient() {
-  // Only the Guilds intent is needed. No privileged intents.
-  return new Client({ intents: [GatewayIntentBits.Guilds] });
+  // Guilds = server info. GuildVoiceStates = needed for join-to-create rooms.
+  // No privileged intents.
+  return new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
 }
 
 export async function fetchRoom0Guild(client) {
@@ -294,6 +298,79 @@ export async function postRules(guild, { force = false } = {}) {
   const payload = canEmbed
     ? buildRulesPayload()
     : { content: buildRulesPlainText(), components: rolePickerRows() };
+  await channel.send(payload);
+  return { status: 'posted', channel, plain: !canEmbed };
+}
+
+// ---------- Game role menu (#pick-your-roles) ----------
+
+function groupRoles(groupKey) {
+  return ROLES.filter((role) => role.kind === 'group' && role.group === groupKey);
+}
+
+function gameRoleMenuRows() {
+  return ROLE_GROUPS.map((group) => {
+    const roles = groupRoles(group.key);
+    const menu = new StringSelectMenuBuilder()
+      .setCustomId(`games:${group.key}`)
+      .setPlaceholder(`Pick your ${group.label.toLowerCase()} roles`)
+      .setMinValues(0)
+      .setMaxValues(Math.max(roles.length, 1))
+      .addOptions(roles.map((role) => ({ label: role.name, value: normalize(role.name) })));
+    return new ActionRowBuilder().addComponents(menu);
+  }).filter((row) => row.components[0].options.length > 0);
+}
+
+function gameRoleMenuText() {
+  const groups = ROLE_GROUPS.map((group) => {
+    const roles = groupRoles(group.key);
+    return `**${group.label}**\n${roles.map((role) => role.name).join(' · ')}`;
+  });
+  return [ROLE_MENU.gameHint, '', ...groups].join('\n');
+}
+
+export function buildGameRoleMenuPayload() {
+  const embed = new EmbedBuilder()
+    .setTitle(ROLE_MENU.gameTitle)
+    .setDescription(gameRoleMenuText())
+    .setColor(0x5865f2)
+    .setFooter({ text: ROLE_MENU_MARKER });
+  return { embeds: [embed], components: gameRoleMenuRows() };
+}
+
+export function buildGameRoleMenuPlainText() {
+  return `**${ROLE_MENU.gameTitle}**\n${gameRoleMenuText()}`;
+}
+
+// Post (or find) the game role menu in #pick-your-roles.
+export async function postRoleMenu(guild, { force = false } = {}) {
+  const def = CHANNELS.find((c) => c.name === '✿・pick-your-roles');
+  const channel = def ? findExistingChannel(guild, def) : null;
+  if (!channel) {
+    return {
+      status: 'blocked',
+      reason: 'Channel #pick-your-roles was not found. Create it first (or fix Manage Channels).',
+    };
+  }
+
+  const me = guild.members.me;
+  const perms = me.permissionsIn(channel);
+  if (!perms.has(PermissionFlagsBits.ViewChannels) || !perms.has(PermissionFlagsBits.SendMessages)) {
+    return {
+      status: 'blocked',
+      channel,
+      reason: `Missing ${!perms.has(PermissionFlagsBits.ViewChannels) ? 'View Channels' : 'Send Messages'} in #${channel.name}.`,
+    };
+  }
+
+  if (!force && (await channelHasMarker(channel, ROLE_MENU_MARKER))) {
+    return { status: 'exists', channel };
+  }
+
+  const canEmbed = perms.has(PermissionFlagsBits.EmbedLinks);
+  const payload = canEmbed
+    ? buildGameRoleMenuPayload()
+    : { content: buildGameRoleMenuPlainText(), components: gameRoleMenuRows() };
   await channel.send(payload);
   return { status: 'posted', channel, plain: !canEmbed };
 }
