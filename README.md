@@ -21,6 +21,7 @@ Privileged intents (both in the Developer Portal, **Bot → Privileged Gateway I
 - **Layout** (`npm run layout`): cleans the bot embeds (one divider line, rules at the top of `#read-this-first`, role picker under it), updates the game role menus, and puts categories and key channels in the order from `CHANNEL_ORDER`.
 - **Order** (`npm run order`): applies only the channel order from `CHANNEL_ORDER`. Never renames, creates or deletes.
 - **Game picker** (`npm run gamepicker`): creates or reuses the read-only `#🎮・games-you-play` channel in `🎮 PLAYROOM` and posts the game list as embeds with one reaction per game (see below).
+- **Profile pickers** (`npm run profilepicker`): creates or reuses the read-only `#✿・pick-your-profile` channel in `👥 PEOPLE`, creates the missing profile roles (reuses existing ones) and posts the reaction pickers for country, colour, gender, pronouns, platform, region and age band (see below).
 - **Start** (`npm run start`): keeps the bot online for the role buttons, the game role menus, join-to-create rooms, and welcome/goodbye messages.
 
 ### Live layout
@@ -31,7 +32,7 @@ Top to bottom (from `npm run order`):
 | --- | --- | --- |
 | 1 | `🚪 ROOM 0` | `read-this-first` (rules embed + role picker with ping/color buttons, read-only), `you-found-it`, `✿・room-0` (welcome channel), `✿・whatever`, `✿・random`, `✿・say-something` |
 | 2 | `📌 THE NOTICEBOARD` | `announcements` (read-only, updates channel), `✿・suggestions`, `✿・showcase`, `✿・pick-your-roles`, `rules` (empty duplicate made by Discord; kept at the bottom until the owner decides) |
-| 3 | `👥 PEOPLE` | `✿・introductions`, `who-are-you`, `roll-call`, `new-faces` |
+| 3 | `👥 PEOPLE` | `✿・introductions`, `who-are-you`, `roll-call`, `new-faces`, `✿・pick-your-profile` (profile reaction pickers, read-only) |
 | 4 | `🕳️ THE HALLWAY` | `room-1`, `room-2`, `wrong-room`, `the-door` |
 | 5 | `📼 THE ARCHIVE` | `✿・memes`, `✿・pictures`, `✿・music`, `✿・videos`, `things-i-found`, `internet-trash` |
 | 6 | `🎮 PLAYROOM` | `✿・gaming`, `✿・clips`, `✿・looking-for-players`, `✿・game-night`, `🎮・games-you-play` (game list with reactions, read-only) |
@@ -68,6 +69,28 @@ Discord allows at most 20 different reactions on one message, so the list is spl
 
 Reacting with a game's emoji gives that game's role. Removing the reaction removes the role. The handler ignores bots, other channels, other messages and emoji that are not on the list. The roles are the same 58 roles used by `#✿・pick-your-roles`, so both pickers agree. This needs `npm run start` running.
 
+### Profile pickers (`#✿・pick-your-profile`)
+
+The channel is in `👥 PEOPLE` and is read-only for members (view and react, not post). It holds 9 embeds, one group per embed, one reaction per option, and each embed ends with one short instruction line. The roles use the name `<emoji> <OPTION IN CAPS>`. Existing roles with the same name are reused (the 4 old colour roles); missing roles are created with `npm run profilepicker`. No duplicate roles are made.
+
+| Embed | Options | Reactions | Rule |
+| --- | --- | --- | --- |
+| Country (1/3) | 20 | 20 | Single choice (any country page counts as one group) |
+| Country (2/3) | 20 | 20 | Single choice |
+| Country (3/3) | 9 | 9 | Single choice |
+| Colour | 17 (rose, sky, mint, sunny + red, orange, gold, yellow, green, teal, blue, navy, purple, pink, black, white, grey) | 17 | Single choice (switches the colour buttons in `#read-this-first` too) |
+| Gender | 4 (male, female, non-binary, prefer not to say) | 4 | Single choice |
+| Pronouns | 4 (he/him, she/her, they/them, any) | 4 | Single choice |
+| Platform | 7 (PC, PlayStation, Xbox, Switch, Mobile, VR, Mac) | 7 | Single choice |
+| Region | 8 (EU, UK, NA East, NA West, South America, Asia, Oceania, Africa) | 8 | Single choice |
+| Age band | 5 (13-17, 18-20, 21-24, 25-29, 30+) | 5 | Single choice |
+
+Country covers 48 countries plus "Other / not listed" (49 options, split over 3 pages because Discord allows at most 20 different reactions per message).
+
+Single choice: adding a new option removes the member's old role in the same group. Removing the reaction removes the role. Games stay multi-select.
+
+One handler and one map serve every reaction picker (`src/reactionroles.js`). A message is known by its embed footer plus the emoji, so a reaction only counts on a bot picker message in the right channel. Anything else is ignored. This needs `npm run start` running. The role buttons and menus in `#read-this-first` and `#✿・pick-your-roles` still work and use the same roles.
+
 ### Welcome and goodbye messages
 
 When a member joins, the bot posts a welcome embed with their mention, their avatar and a pointer to `#read-this-first` and `✿・introductions`. When a member leaves, it posts a short goodbye embed with their username. Both go to `✿・room-0` and use the Room 0 rose colour and divider. The text lives in `GREETINGS` in `src/config.js`. The join message only mentions the new member (no server-wide pings).
@@ -93,7 +116,11 @@ Join `✿・create-a-room`. The bot makes a room named `✿・<your name>'s room
 | `src/post.js` | Posts starter messages |
 | `src/community.js` | Community rules/updates channels, category moves, welcome screen |
 | `src/order.js` | Puts categories and key channels in the `CHANNEL_ORDER` order |
-| `src/gamepicker.js` | Game picker channel, list embeds, reactions and reaction-role handler |
+| `src/gamepicker.js` | Game picker channel and list embeds |
+| `src/profileconfig.js` | Profile picker groups, options, emoji and role colours |
+| `src/profilepicker.js` | Profile picker channel, roles, embeds and reactions |
+| `src/reactionroles.js` | One reaction-role map and handler for the game and profile pickers |
+| `src/emoji.js` | Emoji helpers shared by the pickers |
 | `src/layout.js` | Cleans embeds, updates rules/picker/menus, applies the channel order |
 | `src/replace-owner.js` | Replaces the owner's plain messages with bot embeds (needs Message Content Intent) |
 | `src/index.js` | Stays online: role buttons, game select menus, join-to-create, welcome/goodbye |
@@ -161,6 +188,7 @@ npm run start      # keep online for role buttons, menus, temp rooms, welcome/go
 | `npm run layout` | Cleans the rules/owner embeds, updates the role picker and game menus, and applies the channel order. |
 | `npm run order` | Applies only the channel order from `CHANNEL_ORDER`. |
 | `npm run gamepicker` | Creates or reuses `#🎮・games-you-play` and posts the game list embeds with one reaction per game. |
+| `npm run profilepicker` | Creates missing profile roles, creates or reuses `#✿・pick-your-profile` and posts the profile picker embeds with reactions. |
 | `npm run replace-owner` | Replaces the owner's plain info messages with bot embeds, then deletes the old ones. Only the owner's messages. Needs Message Content Intent. |
 | `npm run start` | Keeps the bot online for role buttons, game menus, join-to-create rooms, welcome and goodbye messages. |
 | `npm run plan` | Prints the offline plan. |
