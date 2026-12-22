@@ -3,7 +3,12 @@
 A small, standalone Discord bot for the **Room 0** server (guild id `1549936820513538130`).
 It audits the server, decorates channel names, sets the hangout up, posts friendly messages, runs the role menus, and makes temporary voice rooms (join-to-create).
 
-Built with [discord.js](https://discord.js.org/) v14. No database. No privileged intents.
+Built with [discord.js](https://discord.js.org/) v14. No database.
+
+Privileged intents (both in the Developer Portal, **Bot → Privileged Gateway Intents**):
+
+- **Server Members Intent**: needed for welcome (join) and goodbye (leave) messages. The bot asks for it only when it is ON in the portal, so it still starts when it is off, and prints a warning.
+- **Message Content Intent**: needed only for `npm run replace-owner` (reading the owner's plain messages). Other commands work without it.
 
 ## What the bot does
 
@@ -11,7 +16,9 @@ Built with [discord.js](https://discord.js.org/) v14. No database. No privileged
 - **Decorate** (`npm run decorate`): renames channels in the Friendr style (`✿・name` for text, `🔊・NAME` for voice rooms that already have the speaker emoji). Safe to run again. Never touches `#read-this-first` or `announcements`.
 - **Setup** (`npm run setup`): reuses what exists and adds only what is missing. Never deletes or renames channels or roles. Moves matching channels into the right category if needed.
 - **Post** (`npm run post -- <key>`): starter messages. Skips messages that are already there.
-- **Start** (`npm run start`): keeps the bot online for the role buttons, the game role menus and join-to-create rooms.
+- **Community** (`npm run community`): sets the Community rules channel to `#read-this-first`, the updates channel to `#announcements`, moves `#rules` and `#moderator-only` into `📌 THE NOTICEBOARD` and `🔒 THE BACKROOM`, and turns the welcome screen on. Never deletes.
+- **Replace owner messages** (`npm run replace-owner`): posts a bot embed with the owner's own words in the same channel, checks the embed, then deletes his old plain message. Needs the Message Content Intent. Never touches other members.
+- **Start** (`npm run start`): keeps the bot online for the role buttons, the game role menus, join-to-create rooms, and welcome/goodbye messages.
 
 ### Live layout
 
@@ -23,9 +30,8 @@ Built with [discord.js](https://discord.js.org/) v14. No database. No privileged
 | `👥 PEOPLE` | `✿・introductions`, `who-are-you`, `roll-call`, `new-faces` |
 | `🎮 PLAYROOM` | `✿・gaming`, `✿・clips`, `✿・looking-for-players`, `✿・game-night` |
 | `🔊 THE LATE SHIFT` | `✿・create-a-room` (join-to-create hub, top), `🔊・ROOM 0`, `🔊・LATE NIGHT`, `🔊・2 AM`, `🔊・AFTER HOURS`, `🔊・THE QUIET ROOM`, `🔊・BACKGROUND NOISE`, `🔊・THE VOID`, `🔊・HANGOUT LOUNGE`, `🔊・GAMING`, `🔊・MUSIC LISTENING` |
-| `🔒 THE BACKROOM` | `nothing-is-here`, `you-werent-supposed-to-see-this`, `404`, `do-not-open`, `someone-was-here` |
-| `TMBC-Works` | `about`, `our-apps` |
-| `📌 THE NOTICEBOARD` | `announcements` (read-only), `✿・suggestions`, `✿・showcase`, `✿・pick-your-roles` |
+| `🔒 THE BACKROOM` | `nothing-is-here`, `you-werent-supposed-to-see-this`, `404`, `do-not-open`, `someone-was-here`, `moderator-only` (private, moved here by `npm run community`) |
+| `📌 THE NOTICEBOARD` | `announcements` (read-only, updates channel), `✿・suggestions`, `✿・showcase`, `✿・pick-your-roles`, `rules` (owner-made extra rules channel, moved here by `npm run community`) |
 | `🛠️ THE WORKBENCH` | `✿・dev-log`, `✿・help` |
 
 ### Roles
@@ -38,6 +44,12 @@ Built with [discord.js](https://discord.js.org/) v14. No database. No privileged
   - Racing: ⚽ ROCKET LEAGUE
   - Horror: 🔪 DEAD BY DAYLIGHT
   - Other: ⚔️ LEAGUE OF LEGENDS, 🧗 PEAK, 👽 AMONG US, 🎬 CREATOR / STREAMER
+
+### Welcome and goodbye messages
+
+When a member joins, the bot posts a welcome embed with their mention, their avatar and a pointer to `#read-this-first` and `✿・introductions`. When a member leaves, it posts a short goodbye embed with their username. Both go to `✿・room-0` and use the Room 0 rose colour and divider. The text lives in `GREETINGS` in `src/config.js`. The join message only mentions the new member (no server-wide pings).
+
+This needs the **Server Members Intent** ON in the Developer Portal and `npm run start` running.
 
 ### Join-to-create
 
@@ -56,7 +68,9 @@ Join `✿・create-a-room`. The bot makes a room named `✿・<your name>'s room
 | `src/decorate.js` | Friendr-style channel decoration and hub position |
 | `src/setup.js` | Creates and moves things, posts the rules and role menus |
 | `src/post.js` | Posts starter messages |
-| `src/index.js` | Stays online: role buttons, game select menus, join-to-create |
+| `src/community.js` | Community rules/updates channels, category moves, welcome screen |
+| `src/replace-owner.js` | Replaces the owner's plain messages with bot embeds (needs Message Content Intent) |
+| `src/index.js` | Stays online: role buttons, game select menus, join-to-create, welcome/goodbye |
 | `src/plan.js` | Prints the plan offline (no token needed) |
 | `src/lib.js` | Shared helpers |
 
@@ -74,7 +88,7 @@ npm install
 1. Open <https://discord.com/developers/applications> and sign in.
 2. Click **New Application**. Name it `Room 0 Bot` and click **Create**.
 3. Open **Bot**. Click **Reset Token** and copy the token.
-4. Leave all three **Privileged Gateway Intents** off. The bot does not need them.
+4. Under **Privileged Gateway Intents**, turn on **Server Members Intent** (for welcome and goodbye messages) and **Message Content Intent** (only for `npm run replace-owner`). Click **Save Changes**. If Server Members Intent is off, the bot still starts and prints a warning; welcome and goodbye messages stay paused.
 5. Copy the **Application ID** from **General Information**.
 
 ### 3. Put the token in the right place
@@ -104,7 +118,9 @@ npm run audit      # read-only report
 npm run decorate   # Friendr-style channel names (safe to re-run)
 npm run setup      # add missing channels and roles, post the menus
 npm run post -- all
-npm run start      # keep online for role buttons, menus and temp rooms
+npm run community  # Community rules/updates channels, category moves, welcome screen
+npm run replace-owner  # owner plain messages -> bot embeds (needs Message Content Intent)
+npm run start      # keep online for role buttons, menus, temp rooms, welcome/goodbye
 ```
 
 ## Commands
@@ -115,7 +131,9 @@ npm run start      # keep online for role buttons, menus and temp rooms
 | `npm run decorate` | Applies the Friendr-style prefix and separator. Skips names already done. Never renames `#read-this-first` or `announcements`. |
 | `npm run setup` | Creates missing categories, channels and roles. Posts the rules buttons and the game role menu. |
 | `npm run post -- <key> [--force]` | Keys: `rules`, `roles`, `intro`, `showcase`, `suggestions`, `media`, `off-topic`, `dev-log`, `help`, `all`. |
-| `npm run start` | Keeps the bot online for role buttons, game menus and join-to-create rooms. |
+| `npm run community` | Sets rules channel `#read-this-first`, updates channel `#announcements`, moves `#rules` and `#moderator-only` to their categories, turns the welcome screen on. |
+| `npm run replace-owner` | Replaces the owner's plain info messages with bot embeds, then deletes the old ones. Only the owner's messages. Needs Message Content Intent. |
+| `npm run start` | Keeps the bot online for role buttons, game menus, join-to-create rooms, welcome and goodbye messages. |
 | `npm run plan` | Prints the offline plan. |
 | `npm run check` | Syntax check and offline plan. |
 
@@ -131,6 +149,7 @@ npm run start      # keep online for role buttons, menus and temp rooms
 
 ## Do these by hand
 
-1. **Community feature (optional):** Server Settings → **Enable Community**. Then set the rules channel to `#read-this-first` and the updates channel to `announcements`.
-2. **Welcome screen:** after Community is on, set a welcome screen with `#read-this-first`, `✿・introductions` and `✿・room-0`.
-3. **Keep the bot online for role buttons, game menus and temp rooms:** run `npm run start` on a host that stays on. The bot shows offline in Discord when it is not running.
+1. **Developer Portal intents:** <https://discord.com/developers/applications> → Room 0 → **Bot** → **Privileged Gateway Intents** → turn on **Server Members Intent** and **Message Content Intent** → **Save Changes**. Restart the bot after.
+2. **Community feature:** Server Settings → **Enable Community** is already on. `npm run community` sets the rules channel, updates channel and welcome screen. If Discord refuses a setting, the script prints the exact step.
+3. **Keep the bot online:** run `npm run start` on a host that stays on. The bot shows offline in Discord when it is not running, and role menus, join-to-create and welcome/goodbye messages need it online.
+4. **Test a join and a leave:** use a second account to join the server, then leave it. The welcome embed should appear in `✿・room-0` on join, and the goodbye embed on leave. Do not use a bot account for the test: bots do not fire these events the same way.
