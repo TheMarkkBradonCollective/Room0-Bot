@@ -14,23 +14,33 @@ Setup is safe to run again. It never deletes or renames channels or roles.
 - **Skips** duplicate names it finds and lists them so you can check by hand.
 - **Posts** the rules and role picker in `#start-here` once (it does not post it twice).
 
-### Plan
+### Plan (matched to Room 0's existing style)
 
-| Category | Channels |
+Room 0 already has a themed layout (emoji + CAPS categories, lowercase text names, speaker-emoji voice names). Setup reuses it and adds only what is missing.
+
+| Where | What setup does |
 | --- | --- |
-| START HERE | `#start-here` (rules + role picker), `#announcements` |
-| INTRODUCTIONS | `#introductions` |
-| HANGOUT | `#general`, `#media`, `#off-topic`, `#suggestions`, `#showcase` |
-| VOICE | Hangout Lounge, Gaming, Music Listening, Create-a-Room |
+| `🚪 ROOM 0` (existing) | Rules and role picker go in the existing read-only `#read-this-first`, used as the start-here channel. No new channel. |
+| `📌 THE NOTICEBOARD` (new) | Creates `#announcements` (members cannot post), `#suggestions`, `#showcase`. |
+| `🔊 THE LATE SHIFT` (existing) | Creates voice rooms `🔊 HANGOUT LOUNGE`, `🔊 GAMING`, `🔊 MUSIC LISTENING`, `🔊 CREATE-A-ROOM`. |
 
-That is 4 categories and 12 channels (8 text, 4 voice).
+New channels: 1 category, 3 text channels, 4 voice channels. Existing rooms already cover the other hangout needs and are kept as they are:
+
+- Rules / start here: `#read-this-first`, `#you-found-it`
+- Introductions: `#introductions`, `#who-are-you`, `#new-faces`, `#roll-call`
+- General chat: `#room-0`, `#say-something`, `#whatever`
+- Media and clips: `#clips`, `#videos`, `#memes`, `#pictures`
+- Off-topic and late night: `#random`, `#whatever`, and the voice rooms in `🔊 THE LATE SHIFT`
+- Gaming talk: `#gaming`, `#looking-for-players`, `#game-night`
+
+Starter prompts (`npm run post -- all`): `rules` → `#read-this-first`, `intro` → `#introductions`, `showcase` → `#showcase`, `suggestions` → `#suggestions`, `media` → `#clips`, `off-topic` → `#random`.
 
 ### Self-assign roles
 
-- Ping roles: **Game Nights**, **Music**, **Late Night**
-- Color roles: **Rose**, **Sky**, **Mint**, **Sunny** (pick one name color at a time)
+- Ping roles: **🎮 GAME NIGHTS**, **🎵 MUSIC**, **🌙 LATE NIGHT**
+- Color roles: **🌹 ROSE**, **☁️ SKY**, **🌿 MINT**, **☀️ SUNNY** (pick one name color at a time)
 
-Members click the buttons in `#start-here` to add or remove a role. The bot must be online (`npm run start`) to answer the clicks.
+Members click the buttons in `#read-this-first` to add or remove a role. The bot must be online (`npm run start`) to answer the clicks.
 
 ## Files
 
@@ -97,11 +107,11 @@ npm run setup    # 2. create/move things, create roles, post rules in #start-her
 npm run start    # 3. keep online so the role buttons work (Ctrl+C to stop)
 ```
 
-Optional starter messages (safe to re-run, skips messages that are already there):
+Starter messages (safe to re-run, skips messages that are already there):
 
 ```bash
-npm run post -- intro showcase suggestions media off-topic
 npm run post -- all
+npm run post -- intro showcase suggestions media off-topic
 npm run post -- rules --force   # post the rules message again
 ```
 
@@ -119,7 +129,7 @@ npm run check
 | `npm run audit` | Lists categories, channels, roles, key settings, and what is missing. Changes nothing. |
 | `npm run setup` | Creates missing categories, channels and roles. Moves matching existing channels. Posts the rules and role picker. |
 | `npm run start` | Keeps the bot online for the role buttons. |
-| `npm run post -- <key> [--force]` | Posts starter messages. Keys: `rules`, `intro`, `showcase`, `suggestions`, `media`, `off-topic`, `all`. |
+| `npm run post -- <key> [--force]` | Posts starter messages. Keys: `rules` (#read-this-first), `intro` (#introductions), `showcase` (#showcase), `suggestions` (#suggestions), `media` (#clips), `off-topic` (#random), `all`. |
 | `npm run plan` | Prints the offline plan and invite URL. |
 | `npm run check` | Syntax check and offline plan. |
 
@@ -137,7 +147,7 @@ To fix a permission, open the invite link again, or edit the bot role in **Serve
 
 ## Do these by hand
 
-1. **Community feature (optional):** Server Settings → **Enable Community**. Then set the rules channel to `#start-here` and the updates channel to `#announcements`.
-2. **Welcome screen:** after Community is on, set a welcome screen with `#start-here`, `#introductions` and `#general`.
+1. **Community feature (optional):** Server Settings → **Enable Community**. Then set the rules channel to `#read-this-first` and the updates channel to `#announcements`.
+2. **Welcome screen:** after Community is on, set a welcome screen with `#read-this-first`, `#introductions` and `#room-0`.
 3. **Rename or make rooms (optional):** rename voice channels or add a private "closet" room whenever you like. Setup does not touch channels outside its plan.
 4. **Keep the bot online for role buttons:** run `npm run start` on a host, or only when members need to pick roles.
