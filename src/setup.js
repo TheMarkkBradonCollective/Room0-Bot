@@ -201,10 +201,12 @@ async function main() {
     }
     if (roleMenuResult.status === 'posted') {
       console.log(
-        `Game role menu: posted in #${roleMenuResult.channel.name}${roleMenuResult.plain ? ' as plain text (missing Embed Links)' : ''}.`,
+        `Game role menu: posted in #${roleMenuResult.channel.name} (${roleMenuResult.pages} message${roleMenuResult.pages === 1 ? '' : 's'})${roleMenuResult.plain ? ' as plain text (missing Embed Links)' : ''}.`,
       );
-    } else if (roleMenuResult.status === 'exists') {
-      console.log(`Game role menu: already posted in #${roleMenuResult.channel.name}. Nothing new posted.`);
+    } else if (roleMenuResult.status === 'updated') {
+      console.log(
+        `Game role menu: updated in #${roleMenuResult.channel.name} (${roleMenuResult.pages} message${roleMenuResult.pages === 1 ? '' : 's'}).`,
+      );
     } else {
       console.log(`Game role menu: NOT posted. ${roleMenuResult.reason}`);
     }
