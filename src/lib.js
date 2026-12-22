@@ -6,6 +6,7 @@ import {
   Client,
   EmbedBuilder,
   GatewayIntentBits,
+  Partials,
   PermissionFlagsBits,
   StringSelectMenuBuilder,
 } from 'discord.js';
@@ -69,11 +70,20 @@ export function appHasFlag(app, bits) {
 
 export function createClient({ guildMembers = false } = {}) {
   // Guilds = server info. GuildVoiceStates = needed for join-to-create rooms.
+  // GuildMessageReactions = game picker reaction roles (not privileged).
   // GuildMembers = welcome and goodbye messages. It is privileged: only ask for
   // it when the Server Members Intent is ON in the Developer Portal, or login fails.
-  const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates];
+  // Partials let reaction events work for old picker messages after a restart.
+  const intents = [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.GuildMessageReactions,
+  ];
   if (guildMembers) intents.push(GatewayIntentBits.GuildMembers);
-  return new Client({ intents });
+  return new Client({
+    intents,
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction],
+  });
 }
 
 // Text block with one clean divider line above the text (Room 0 look).
