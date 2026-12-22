@@ -131,9 +131,13 @@ export const CHANNELS = [
 //       'group' = picked from the select menus in #pick-your-roles (group = group key).
 export const ROLE_GROUPS = [
   { key: 'shooter', label: 'Shooter' },
-  { key: 'sandbox', label: 'Sandbox' },
-  { key: 'racing', label: 'Racing' },
-  { key: 'horror', label: 'Horror' },
+  { key: 'racing', label: 'Racing and driving' },
+  { key: 'sandbox', label: 'Sandbox and building' },
+  { key: 'survival', label: 'Survival and horror' },
+  { key: 'strategy', label: 'Strategy and sims' },
+  { key: 'gta', label: 'GTA and FiveM' },
+  { key: 'moba', label: 'MOBA and MMO' },
+  { key: 'party', label: 'Party and fighting' },
   { key: 'other', label: 'Other' },
 ];
 
@@ -145,27 +149,73 @@ export const ROLES = [
   { name: '☁️ SKY', kind: 'color', color: '#6BB8E8', description: 'Sky name color.' },
   { name: '🌿 MINT', kind: 'color', color: '#6FD6A8', description: 'Mint name color.' },
   { name: '☀️ SUNNY', kind: 'color', color: '#F2C14E', description: 'Sunny name color.' },
-  // Shooter
+  // Shooter (18)
   { name: '🔫 VALORANT', kind: 'group', group: 'shooter' },
   { name: '🪂 FORTNITE', kind: 'group', group: 'shooter' },
   { name: '🎖️ CALL OF DUTY', kind: 'group', group: 'shooter' },
+  { name: '📱 CALL OF DUTY: MOBILE', kind: 'group', group: 'shooter' },
   { name: '🏹 APEX LEGENDS', kind: 'group', group: 'shooter' },
   { name: '💣 CS2', kind: 'group', group: 'shooter' },
   { name: '🔥 OVERWATCH 2', kind: 'group', group: 'shooter' },
   { name: '🦸 MARVEL RIVALS', kind: 'group', group: 'shooter' },
-  // Sandbox
+  { name: '🚨 READY OR NOT', kind: 'group', group: 'shooter' },
+  { name: '🎯 RAINBOW SIX SIEGE', kind: 'group', group: 'shooter' },
+  { name: '🪖 BATTLEFIELD', kind: 'group', group: 'shooter' },
+  { name: '💍 HALO', kind: 'group', group: 'shooter' },
+  { name: '💀 HELLDIVERS 2', kind: 'group', group: 'shooter' },
+  { name: '🎒 ESCAPE FROM TARKOV', kind: 'group', group: 'shooter' },
+  { name: '🚁 DESTINY 2', kind: 'group', group: 'shooter' },
+  { name: '🛩️ WAR THUNDER', kind: 'group', group: 'shooter' },
+  { name: '🛞 WORLD OF TANKS', kind: 'group', group: 'shooter' },
+  { name: '⚓ WORLD OF WARSHIPS', kind: 'group', group: 'shooter' },
+  // Racing and driving (8)
+  { name: '⚽ ROCKET LEAGUE', kind: 'group', group: 'racing' },
+  { name: '🏎️ ASSETTO CORSA', kind: 'group', group: 'racing' },
+  { name: '💥 BEAMNG.DRIVE', kind: 'group', group: 'racing' },
+  { name: '🚛 EURO TRUCK SIMULATOR', kind: 'group', group: 'racing' },
+  { name: '🏁 FORZA', kind: 'group', group: 'racing' },
+  { name: '🏆 GRAN TURISMO', kind: 'group', group: 'racing' },
+  { name: '⌚ IRACING', kind: 'group', group: 'racing' },
+  { name: '🍄 MARIO KART', kind: 'group', group: 'racing' },
+  // Sandbox and building (5)
   { name: '⛏️ MINECRAFT', kind: 'group', group: 'sandbox' },
   { name: '🧱 ROBLOX', kind: 'group', group: 'sandbox' },
-  { name: '🚗 GTA V / FIVEM', kind: 'group', group: 'sandbox' },
-  // Racing
-  { name: '⚽ ROCKET LEAGUE', kind: 'group', group: 'racing' },
-  // Horror
-  { name: '🔪 DEAD BY DAYLIGHT', kind: 'group', group: 'horror' },
-  // Other
-  { name: '⚔️ LEAGUE OF LEGENDS', kind: 'group', group: 'other' },
-  { name: '🧗 PEAK', kind: 'group', group: 'other' },
-  { name: '👽 AMONG US', kind: 'group', group: 'other' },
+  { name: '💎 TERRARIA', kind: 'group', group: 'sandbox' },
+  { name: '🌱 STARDEW VALLEY', kind: 'group', group: 'sandbox' },
+  { name: '🔧 GARRY\'S MOD', kind: 'group', group: 'sandbox' },
+  // Survival and horror (7)
+  { name: '🔪 DEAD BY DAYLIGHT', kind: 'group', group: 'survival' },
+  { name: '🦖 PALWORLD', kind: 'group', group: 'survival' },
+  { name: '🪓 RUST', kind: 'group', group: 'survival' },
+  { name: '🏴‍☠️ SEA OF THIEVES', kind: 'group', group: 'survival' },
+  { name: '👻 PHASMOPHOBIA', kind: 'group', group: 'survival' },
+  { name: '🤖 R.E.P.O.', kind: 'group', group: 'survival' },
+  { name: '💼 LETHAL COMPANY', kind: 'group', group: 'survival' },
+  // Strategy and sims (4)
+  { name: '🏙️ CITIES: SKYLINES', kind: 'group', group: 'strategy' },
+  { name: '🌆 CITIES: SKYLINES II', kind: 'group', group: 'strategy' },
+  { name: '🏭 SATISFACTORY', kind: 'group', group: 'strategy' },
+  { name: '🚜 FARMING SIMULATOR', kind: 'group', group: 'strategy' },
+  // GTA and FiveM (3)
+  { name: '🚗 GTA V / FIVEM', kind: 'group', group: 'gta' },
+  { name: '🚓 FIVEM ROLEPLAY', kind: 'group', group: 'gta' },
+  { name: '🛠️ FIVEM SERVER / DEV', kind: 'group', group: 'gta' },
+  // MOBA and MMO (5)
+  { name: '⚔️ LEAGUE OF LEGENDS', kind: 'group', group: 'moba' },
+  { name: '🗡️ DOTA 2', kind: 'group', group: 'moba' },
+  { name: '🐉 WORLD OF WARCRAFT', kind: 'group', group: 'moba' },
+  { name: '🔮 FINAL FANTASY XIV', kind: 'group', group: 'moba' },
+  { name: '🗿 PATH OF EXILE 2', kind: 'group', group: 'moba' },
+  // Party and fighting (6)
+  { name: '👽 AMONG US', kind: 'group', group: 'party' },
+  { name: '🧗 PEAK', kind: 'group', group: 'party' },
+  { name: '👊 SUPER SMASH BROS', kind: 'group', group: 'party' },
+  { name: '🥋 TEKKEN', kind: 'group', group: 'party' },
+  { name: '🥊 STREET FIGHTER', kind: 'group', group: 'party' },
+  { name: '🃏 BALATRO', kind: 'group', group: 'party' },
+  // Other (2)
   { name: '🎬 CREATOR / STREAMER', kind: 'group', group: 'other' },
+  { name: '⚡ POKÉMON', kind: 'group', group: 'other' },
 ];
 
 export const RULES = {
@@ -188,7 +238,7 @@ export const ROLE_MENU = {
   colorHint: 'Pick one name color. Click another color button to switch.',
   gameTitle: 'Pick your game roles',
   gameHint:
-    'Choose the games you play in the menus below. Your picks are saved as roles, so people can ping you and see what you play.\nPick as many as you like in each group, or clear a group to remove its roles.\nPing roles and name colors are in the buttons in #read-this-first.',
+    'Choose the games you play in the menus below. Your picks are saved as roles, so people can see what you play.\nPick as many as you like in each group, or clear a group to remove its roles.\nPing roles and name colors are in the buttons in #read-this-first.',
 };
 
 // Starter messages for `npm run post`. channel = channel name (or plan alias) to post in.
