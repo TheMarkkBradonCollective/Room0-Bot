@@ -2,19 +2,20 @@
 //   npm run post -- intro showcase
 //   npm run post -- all
 //   npm run post -- rules --force
-// Keys: rules, intro, showcase, suggestions, media, off-topic, all.
+// Keys: rules, roles, intro, showcase, suggestions, media, off-topic, dev-log, help, all.
 import { POSTS } from './config.js';
 import {
   buildPostPayload,
   channelHasMarker,
   connectGuild,
   postMarker,
+  postRoleMenu,
   postRules,
   resolveChannel,
   runCli,
 } from './lib.js';
 
-const KEYS = ['rules', ...Object.keys(POSTS)];
+const KEYS = ['rules', 'roles', ...Object.keys(POSTS)];
 
 async function postOne(guild, key, { force = false } = {}) {
   if (key === 'rules') {
@@ -25,6 +26,19 @@ async function postOne(guild, key, { force = false } = {}) {
       console.log(`#${result.channel.name}: the rules and role menu message is already there. Use --force to post it again.`);
     } else {
       console.log(`rules: NOT posted. ${result.reason}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (key === 'roles') {
+    const result = await postRoleMenu(guild, { force });
+    if (result.status === 'posted') {
+      console.log(`#${result.channel.name}: posted the game role menu.`);
+    } else if (result.status === 'exists') {
+      console.log(`#${result.channel.name}: the game role menu is already there. Use --force to post it again.`);
+    } else {
+      console.log(`roles: NOT posted. ${result.reason}`);
       process.exitCode = 1;
     }
     return;
