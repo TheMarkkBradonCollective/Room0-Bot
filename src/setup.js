@@ -1,7 +1,7 @@
 // Upgrade Room 0 into a community hangout.
 // Safe to run more than once: it reuses existing categories, channels and roles, and never deletes
 // or renames anything. Existing channels that match the plan are moved into the right category.
-import { ChannelType } from 'discord.js';
+import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { CATEGORIES, CHANNELS, GUILD_ID, ROLES } from './config.js';
 import {
   connectGuild,
@@ -114,11 +114,21 @@ async function main() {
         continue;
       }
       try {
+        const overwrites = def.readOnly
+          ? [
+              {
+                id: guild.id,
+                allow: [PermissionFlagsBits.ViewChannel],
+                deny: [PermissionFlagsBits.SendMessages],
+              },
+            ]
+          : undefined;
         const channel = await guild.channels.create({
           name: def.name,
           type: def.type === 'voice' ? ChannelType.GuildVoice : ChannelType.GuildText,
           parent: targetId,
           ...(def.topic ? { topic: def.topic } : {}),
+          ...(overwrites ? { permissionOverwrites: overwrites } : {}),
           reason: 'Room 0 setup: hangout channels',
         });
         createdChannels.push(`${def.type === 'voice' ? '[voice]' : '#'} ${channel.name}`);
@@ -139,7 +149,7 @@ async function main() {
         try {
           const role = await guild.roles.create({
             name: def.name,
-            ...(def.color ? { color: def.color } : {}),
+            ...(def.color ? { colors: { primaryColor: def.color } } : {}),
             hoist: false,
             mentionable: false,
             permissions: [],
